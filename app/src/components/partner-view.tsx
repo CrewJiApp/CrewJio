@@ -1,5 +1,5 @@
 // Partner (mockup 16): their next flight, this week side by side, and the days you're both home.
-import { ROLE_LABELS, addDays, bestDays, dayBadge, displayTime, shortDate, todayInSingapore, type DayPart, type IsoDate, type PersonRoster } from '@crewjio/shared';
+import { ROLE_LABELS, addDays, bestDays, displayTime, shortDate, todayInSingapore, type DayPart, type IsoDate, type PersonRoster } from '@crewjio/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -7,22 +7,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CaretLeftIcon } from '@/components/icons';
 import { Avatar, DayCard, DayPartPicker } from '@/components/people';
-import { TONE_STYLE } from '@/components/roster-calendar';
 import { TogetherCalendar } from '@/components/together-calendar';
 import { Button } from '@/components/ui';
 import { social, socialErrorMessage, type PartnerLink } from '@/lib/social';
 import { useAuth } from '@/state/auth';
 import { explainDay, useRanking } from '@/state/social';
 import { colors, fonts, radius, space, touch, type } from '@/theme';
-
-const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
-function toneOf(roster: PersonRoster | undefined, date: IsoDate) {
-  if (!roster) return TONE_STYLE.empty;
-  const day = roster.duties.filter((d) => d.date === date);
-  if (day.some((d) => d.category === 'leave' || d.category === 'national_service' || d.category === 'private')) return TONE_STYLE.leave;
-  return TONE_STYLE[dayBadge(date, roster.duties, roster.holidays).tone];
-}
 
 function NextFlight({ roster, today, name }: { roster: PersonRoster; today: IsoDate; name: string }) {
   const next = roster.duties
@@ -64,8 +54,6 @@ export function PartnerView({ link, embedded }: { link: PartnerLink; embedded?: 
 
   const partner = link.partner;
   const first = partner.displayName.split(/\s+/)[0]!;
-  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i));
-  const together = new Set(ranking.days.filter((d) => ['Great', 'Evening', 'Daytime', 'Tired', 'Morning'].includes(d.status)).map((d) => d.date));
   const best = bestDays(ranking.days, 3);
   const theirs = ranking.rosters[partner.id];
 
@@ -107,42 +95,6 @@ export function PartnerView({ link, embedded }: { link: PartnerLink; embedded?: 
 
         {theirs ? <NextFlight roster={theirs} today={today} name={first} /> : null}
 
-        <View style={styles.weekHead}>
-          <Text style={type.overline}>THIS WEEK</Text>
-          <Text style={type.small}>Home together</Text>
-        </View>
-        <View style={styles.week}>
-          <View style={styles.weekRow}>
-            <Text style={styles.weekName} />
-            {week.map((d) => (
-              <Text key={d} style={styles.weekDay}>
-                {DOW[(new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7]}
-                {Number(d.slice(8))}
-              </Text>
-            ))}
-          </View>
-          {[
-            { label: 'You', roster: ranking.rosters[profile.id] },
-            { label: first, roster: theirs },
-          ].map((row) => (
-            <View key={row.label} style={styles.weekRow}>
-              <Text style={styles.weekName} numberOfLines={1}>
-                {row.label}
-              </Text>
-              {week.map((d) => {
-                const t = toneOf(row.roster, d);
-                return <View key={d} style={[styles.cell, { backgroundColor: t.bg, borderColor: t.border }]} />;
-              })}
-            </View>
-          ))}
-          <View style={styles.weekRow}>
-            <Text style={styles.weekName} />
-            {week.map((d) => (
-              <View key={d} style={[styles.bar, together.has(d) && { backgroundColor: colors.pink }]} />
-            ))}
-          </View>
-        </View>
-
         <Text style={type.overline}>YOUR CALENDARS TOGETHER</Text>
         <TogetherCalendar me={profile} partner={partner} />
 
@@ -173,11 +125,4 @@ const styles = StyleSheet.create({
   flightRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   airport: { fontFamily: fonts.monoBold, fontSize: 26, color: colors.cloud },
   track: { flex: 1, height: 2, borderRadius: 1, backgroundColor: colors.border },
-  weekHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: space.sm },
-  week: { gap: 6 },
-  weekRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  weekName: { width: 52, fontFamily: fonts.regular, fontSize: 14, color: colors.muted },
-  weekDay: { flex: 1, textAlign: 'center', fontFamily: fonts.medium, fontSize: 12, color: colors.muted },
-  cell: { flex: 1, height: 36, borderRadius: 8, borderWidth: 1.5 },
-  bar: { flex: 1, height: 4, borderRadius: 2 },
 });

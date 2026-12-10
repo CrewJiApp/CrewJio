@@ -6,7 +6,7 @@ import { useEffect, useState, type MutableRefObject } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Saver } from '@/components/code-entry';
-import { DateField, TextField } from '@/components/fields';
+import { DateField, TextField, TimeField } from '@/components/fields';
 import { CalendarCheckIcon, LockSimpleIcon } from '@/components/icons';
 import { Chip, InfoNote, ToggleRow } from '@/components/ui';
 import { backend } from '@/lib/backend';
@@ -118,8 +118,8 @@ export function PartnerEntryForm({ userId, startDate, saverRef }: { userId: stri
             </>
           ) : null}
           <View style={styles.pair}>
-            <TextField label="Starts" value={start} onChangeText={setStart} placeholder="hh:mm" keyboardType="numbers-and-punctuation" mono maxLength={5} error={errors.start} style={styles.flex} />
-            <TextField label="Ends" value={end} onChangeText={setEnd} placeholder="hh:mm" keyboardType="numbers-and-punctuation" mono maxLength={5} error={errors.end} style={styles.flex} />
+            <TimeField label="Starts" value={start} onChange={setStart} error={errors.start} style={styles.flex} />
+            <TimeField label="Ends" value={end} onChange={setEnd} error={errors.end} style={styles.flex} />
           </View>
           <Text style={type.small}>Leave both times empty if it takes the whole day. Busy until 18:00 still leaves your evening free.</Text>
           <TextField label="Note (optional, only you see this)" value={note} onChangeText={setNote} placeholder={label === 'Working' ? 'Office' : 'Dinner with family'} autoCapitalize="sentences" maxLength={80} />

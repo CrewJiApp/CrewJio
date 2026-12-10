@@ -23,7 +23,7 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleShee
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CodeEntryForm, WherePicker, type Saver } from '@/components/code-entry';
-import { DateField, TextField } from '@/components/fields';
+import { DateField, TextField, TimeField } from '@/components/fields';
 import { PartnerEntryForm } from '@/components/partner-entry';
 import { CalendarCheckIcon, CameraIcon, LockSimpleIcon } from '@/components/icons';
 import { Chip, InfoNote, ToggleRow } from '@/components/ui';
@@ -217,9 +217,9 @@ export default function AddDuty() {
                 <TextField label="To" value={to} onChangeText={setTo} placeholder="LHR" autoCapitalize="characters" mono maxLength={3} error={errors.to} style={styles.flex} />
               </View>
               <View style={styles.pair}>
-                <TextField label="Report" value={report} onChangeText={setReport} placeholder="hh:mm" keyboardType="numbers-and-punctuation" mono maxLength={5} error={errors.reportTime} style={styles.flex} />
-                <TextField label="Departs" value={depart} onChangeText={setDepart} placeholder="hh:mm" keyboardType="numbers-and-punctuation" mono maxLength={5} error={errors.departTime} style={styles.flex} />
-                <TextField label="Lands" value={arrive} onChangeText={setArrive} placeholder="hh:mm" keyboardType="numbers-and-punctuation" mono maxLength={5} error={errors.arriveTime} style={styles.flex} />
+                <TimeField label="Report" value={report} onChange={setReport} error={errors.reportTime} style={styles.flex} />
+                <TimeField label="Departs" value={depart} onChange={setDepart} error={errors.departTime} style={styles.flex} />
+                <TimeField label="Lands" value={arrive} onChange={setArrive} error={errors.arriveTime} style={styles.flex} />
               </View>
               <ToggleRow title="Lands the next day" subtitle="Shown as +1, like an overnight flight to London" value={nextDay} onChange={setNextDay} />
               <ToggleRow title="Add the return flight" subtitle="Days in between are marked as a layover" value={hasReturn} onChange={setHasReturn} />
@@ -228,8 +228,8 @@ export default function AddDuty() {
                   <TextField label="Return flight number" value={retNumber} onChangeText={setRetNumber} placeholder="SQ 317" autoCapitalize="characters" mono error={errors['return.flightNumber']} maxLength={8} />
                   <DateField label="Return date" value={retDate} onChange={setRetDate} minimumDate={date} error={errors['return.date']} />
                   <View style={styles.pair}>
-                    <TextField label="Departs" value={retDepart} onChangeText={setRetDepart} placeholder="hh:mm" keyboardType="numbers-and-punctuation" mono maxLength={5} error={errors['return.departTime']} style={styles.flex} />
-                    <TextField label="Lands" value={retArrive} onChangeText={setRetArrive} placeholder="hh:mm" keyboardType="numbers-and-punctuation" mono maxLength={5} error={errors['return.arriveTime']} style={styles.flex} />
+                    <TimeField label="Departs" value={retDepart} onChange={setRetDepart} error={errors['return.departTime']} style={styles.flex} />
+                    <TimeField label="Lands" value={retArrive} onChange={setRetArrive} error={errors['return.arriveTime']} style={styles.flex} />
                   </View>
                   <ToggleRow title="Lands the next day" subtitle="Back in Singapore the day after" value={retNextDay} onChange={setRetNextDay} />
                 </View>
@@ -248,8 +248,8 @@ export default function AddDuty() {
               ) : null}
               <DateField label="Date" value={date} onChange={setDate} error={errors.date} />
               <View style={styles.pair}>
-                <TextField label="Starts" value={start} onChangeText={setStart} placeholder="hh:mm" keyboardType="numbers-and-punctuation" mono maxLength={5} error={errors.start} style={styles.flex} />
-                <TextField label="Ends" value={end} onChangeText={setEnd} placeholder="hh:mm" keyboardType="numbers-and-punctuation" mono maxLength={5} error={errors.end} style={styles.flex} />
+                <TimeField label="Starts" value={start} onChange={setStart} error={errors.start} style={styles.flex} />
+                <TimeField label="Ends" value={end} onChange={setEnd} error={errors.end} style={styles.flex} />
               </View>
               <TextField label="What is it? (optional, only you see this)" value={note} onChangeText={setNote} placeholder={pilot ? 'Recurrent sim check' : 'Recurrent SEP'} autoCapitalize="sentences" maxLength={80} />
             </>
@@ -264,8 +264,8 @@ export default function AddDuty() {
               </View>
               <DateField label="Date" value={date} onChange={setDate} error={errors.date} />
               <View style={styles.pair}>
-                <TextField label="From" value={start} onChangeText={setStart} placeholder="hh:mm" keyboardType="numbers-and-punctuation" mono maxLength={5} error={errors.start} style={styles.flex} />
-                <TextField label="Until" value={end} onChangeText={setEnd} placeholder="hh:mm" keyboardType="numbers-and-punctuation" mono maxLength={5} error={errors.end} style={styles.flex} />
+                <TimeField label="From" value={start} onChange={setStart} error={errors.start} style={styles.flex} />
+                <TimeField label="Until" value={end} onChange={setEnd} error={errors.end} style={styles.flex} />
               </View>
               <Text style={type.small}>Add when it starts. If it starts early, friends and your partner can then see that the evening before is not free.</Text>
               <WherePicker away={standbyAway} onAway={setStandbyAway} airport={standbyAirport} onAirport={setStandbyAirport} error={errors.where} />

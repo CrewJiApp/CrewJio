@@ -18,7 +18,7 @@ import {
 import { useEffect, useMemo, useState, type MutableRefObject } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { DateField, TextField } from '@/components/fields';
+import { DateField, TextField, TimeField } from '@/components/fields';
 import { CheckCircleIcon, WarningCircleIcon } from '@/components/icons';
 import { Button, Chip, ToggleRow } from '@/components/ui';
 import { backend } from '@/lib/backend';
@@ -188,8 +188,8 @@ export function CodeEntryForm({
         <>
           <DateField label="Date" value={date} onChange={setDate} error={errors.date} />
           <View style={styles.pair}>
-            <TextField label="Starts" value={start} onChangeText={setStart} placeholder="hh:mm" keyboardType="numbers-and-punctuation" mono maxLength={5} error={errors.start} style={styles.flex} />
-            <TextField label="Ends" value={end} onChangeText={setEnd} placeholder="hh:mm" keyboardType="numbers-and-punctuation" mono maxLength={5} error={errors.end} style={styles.flex} />
+            <TimeField label="Starts" value={start} onChange={setStart} error={errors.start} style={styles.flex} />
+            <TimeField label="Ends" value={end} onChange={setEnd} error={errors.end} style={styles.flex} />
           </View>
           {onCall ? <Text style={type.small}>Add when it starts. If it starts early, friends and your partner can then see that the evening before is not free.</Text> : null}
           {onCall ? <WherePicker away={away} onAway={setAway} airport={airport} onAirport={setAirport} error={errors.where} /> : null}

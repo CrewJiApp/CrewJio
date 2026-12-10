@@ -73,6 +73,86 @@ export function TextField({
   );
 }
 
+/** "1500", "15:00" or "9:5" to "15:00" (or null when it is not a time). */
+function cleanTime(v: string): string | null {
+  const m = /^(\d{1,2}):?(\d{2})$/.exec(v.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  return h < 24 && min < 60 ? `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}` : null;
+}
+const timeToDate = (v: string) => {
+  const t = cleanTime(v) ?? '09:00';
+  const d = new Date();
+  d.setHours(Number(t.slice(0, 2)), Number(t.slice(3)), 0, 0);
+  return d;
+};
+const dateToTime = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+/** Time field: tap to pick from the phone's own time wheel (24-hour), no typing. Typed on the web preview. */
+export function TimeField({
+  label,
+  value,
+  onChange,
+  error,
+  style,
+}: {
+  label: string;
+  value: string;
+  onChange: (hhmm: string) => void;
+  error?: string | null;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const [open, setOpen] = useState(false);
+  if (Platform.OS === 'web') return <TextField label={label} value={value} onChangeText={onChange} placeholder="hh:mm" mono maxLength={5} error={error} style={style} />;
+
+  const shown = cleanTime(value) ?? (value.trim() ? value : '');
+  const picked = (e: DateTimePickerEvent, d?: Date) => {
+    if (Platform.OS === 'android') setOpen(false);
+    if (e.type === 'set' && d) onChange(dateToTime(d));
+  };
+  const press = () => {
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({ value: timeToDate(value), mode: 'time', is24Hour: true, onChange: picked });
+      return;
+    }
+    if (!open && !cleanTime(value)) onChange('09:00');
+    setOpen((o) => !o);
+  };
+  return (
+    <Field label={label} error={error} style={style}>
+      <Pressable
+        onPress={press}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${shown || 'not set'}`}
+        accessibilityHint="Opens a time picker"
+        style={({ pressed }) => [styles.input, styles.dateInput, open && styles.inputFocused, !!error && styles.inputError, pressed && { opacity: 0.85 }]}>
+        <Text style={[styles.dateText, styles.mono, !shown && { color: colors.muted }]}>{shown || 'Not set'}</Text>
+      </Pressable>
+      {open && Platform.OS === 'ios' ? (
+        <View style={styles.pickerWrap}>
+          <DateTimePicker value={timeToDate(value)} mode="time" display="spinner" locale="en_GB" is24Hour themeVariant="dark" textColor={colors.cloud} minuteInterval={1} onChange={picked} />
+          <View style={styles.timeActions}>
+            {shown ? (
+              <Pressable onPress={() => { onChange(''); setOpen(false); }} accessibilityRole="button" accessibilityLabel={`Clear ${label}`} style={styles.timeBtn}>
+                <Text style={styles.timeBtnText}>Clear</Text>
+              </Pressable>
+            ) : <View />}
+            <Pressable onPress={() => setOpen(false)} accessibilityRole="button" accessibilityLabel="Done" style={styles.timeBtn}>
+              <Text style={[styles.timeBtnText, { color: colors.amber }]}>Done</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+      {Platform.OS === 'android' && shown ? (
+        <Pressable onPress={() => onChange('')} accessibilityRole="button" accessibilityLabel={`Clear ${label}`} style={styles.timeBtn}>
+          <Text style={styles.timeBtnText}>Clear</Text>
+        </Pressable>
+      ) : null}
+    </Field>
+  );
+}
+
 const toDate = (iso: IsoDate) => new Date(`${iso}T12:00:00`);
 const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -167,5 +247,8 @@ const styles = StyleSheet.create({
   dateInput: { justifyContent: 'center' },
   dateText: { fontFamily: fonts.medium, fontSize: 18, color: colors.cloud },
   pickerWrap: { backgroundColor: colors.card, borderRadius: radius.md, overflow: 'hidden' },
+  timeActions: { flexDirection: 'row', justifyContent: 'space-between' },
+  timeBtn: { minHeight: 44, minWidth: 64, paddingHorizontal: space.md, justifyContent: 'center' },
+  timeBtnText: { fontFamily: fonts.bold, fontSize: 16, color: colors.cloud },
   error: { fontFamily: fonts.medium, fontSize: 14, color: '#F07A7A' },
 });
