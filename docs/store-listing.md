@@ -1,7 +1,7 @@
 # Store listing: text, answers and review notes
 
 Copy and paste from here into App Store Connect and Google Play Console. Every limit below is the store's own.
-The screenshots and graphics are in the zip I sent you (`store/`).
+The iPhone screenshots (1320 x 2868, the 6.9-inch size) are in `store/screenshots/`. They show the roster, import check, typing a code, time of day, Crew Match and the shared partner calendar. Remake them after big screen changes.
 
 **A note on airline names.** Apple and Google can reject listings that look like they speak for an airline.
 Keep SIA, Scoot, Singapore Airlines and airline logos out of the app name, subtitle, description, keywords and
