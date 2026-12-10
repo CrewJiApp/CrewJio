@@ -18,6 +18,13 @@ export function monthGrid(year: number, month: number): (IsoDate | null)[][] {
 /** Colour family of a day cell. Matches the legend under the calendar. */
 export type DayTone = 'flight' | 'training' | 'standby' | 'leave' | 'busy' | 'off' | 'empty';
 
+/** The short code on a calendar cell for work or busy time: WORK, BUSY, or the first four letters of the person's own tag. */
+export function busyCode(label: string | null | undefined): string {
+  if (!label || label === 'Busy') return 'BUSY';
+  if (label === 'Working') return 'WORK';
+  return label.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 4).toUpperCase() || 'BUSY';
+}
+
 export interface DayBadge {
   tone: DayTone;
   /** Short code under the date: destination (LHR), SBY, RSV, TRG, SIM, GND, AL, HOL, NS... */
@@ -74,7 +81,7 @@ export function dayBadge(date: IsoDate, duties: DutyLike[], holidays: HolidayLik
   if (today.some((d) => d.kind === 'holiday' || d.kind === 'annual_leave' || d.kind === 'busy_personal')) return { tone: 'leave', code: 'AL' };
   // Work, busy time, private codes and unknown codes. The owner sees their own code.
   const busy = today.find((d) => d.kind === 'other');
-  if (busy) return { tone: 'busy', code: busy.code ? busy.code.slice(0, 4) : busy.friendsLabel === 'Working' ? 'WORK' : 'BUSY' };
+  if (busy) return { tone: 'busy', code: busy.code ? busy.code.slice(0, 4) : busyCode(busy.friendsLabel) };
   if (today.some((d) => d.kind === 'off')) return { tone: 'off', code: null };
   return { tone: 'empty', code: null };
 }
@@ -128,7 +135,7 @@ export function nextDuty(today: IsoDate, duties: NewDuty[], holidays: HolidayLik
     reserve: ['RSV', 'Reserve'],
   };
   // Work or busy time (people who are not crew, phone calendar) and other typed codes.
-  const busyTag = next.code ? next.code.slice(0, 4) : next.friendsLabel === 'Working' ? 'WORK' : 'BUSY';
+  const busyTag = next.code ? next.code.slice(0, 4) : busyCode(next.friendsLabel);
   const busyTitle = next.category === 'private' ? 'Private' : next.friendsLabel || HOLIDAY_LABELS.busy_personal;
   const [tag, title] = names[next.kind] ?? [busyTag, busyTitle];
   const hours = next.reportTime && next.arriveTime ? `${displayTime(next.reportTime)} to ${displayTime(next.arriveTime)}` : next.reportTime ? `From ${displayTime(next.reportTime)}` : null;

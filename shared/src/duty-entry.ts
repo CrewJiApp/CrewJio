@@ -217,8 +217,11 @@ export function entryDates(startDate: string, endDate: string | undefined, weekd
   return out;
 }
 
-/** What a partner (not crew) can add: work or busy, with optional hours. */
-export type BusyLabel = 'Working' | 'Busy';
+/** What a partner (not crew) can add: work, busy, or their own tag such as "Gym", with optional hours. */
+export type BusyLabel = string;
+
+/** Longest custom tag. Only the owner and an active partner ever see it; groups see "Away". */
+export const MAX_TAG_LENGTH = 20;
 
 /**
  * Work or busy time for someone who is not crew, on one or more days. With hours, the rest of
@@ -234,13 +237,15 @@ export function buildBusyDays(input: {
   end?: string;
   note?: string;
 }): NewDuty[] {
+  const label = input.label.trim().replace(/\s+/g, ' ');
+  if (label.length < 1 || label.length > MAX_TAG_LENGTH) throw new DutyInputError('label', `Give it a name of 1 to ${MAX_TAG_LENGTH} letters.`);
   const start = optionalTime(input.start, 'start');
   const end = optionalTime(input.end, 'end');
   if ((start && !end) || (!start && end)) throw new DutyInputError(start ? 'end' : 'start', 'Add both times, or leave both empty for the whole day.');
   const note = input.note?.trim() ? input.note.trim().slice(0, 500) : null;
   return entryDates(input.date, input.endDate, input.weekdaysOnly).map((date) => ({
     ...base('other', date),
-    friendsLabel: input.label,
+    friendsLabel: label,
     reportTime: start,
     arriveTime: end,
     arriveDate: start && end && end <= start ? addDays(date, 1) : null,

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DutyInputError,
   buildBusyDays,
+  busyCode,
   buildCodedDuties,
   buildFlightDuties,
   buildTimedDuty,
@@ -218,5 +219,24 @@ describe('copying a phone calendar', () => {
   it('clips long events to the range', () => {
     const duties = eventsToBusyDuties([{ startDate: '2020-01-01', startTime: '0000', endDate: '2030-01-01', endTime: '0000', allDay: true }], '2026-11-01', '2026-11-03');
     expect(duties).toHaveLength(3);
+  });
+});
+
+describe('custom busy tags', () => {
+  it('keeps a custom tag as the friends label, trimmed', () => {
+    const [d] = buildBusyDays({ label: '  Gym   class ', date: '2026-12-14', start: '1800', end: '1900' });
+    expect(d!.friendsLabel).toBe('Gym class');
+    expect(d!.category).toBe('busy');
+  });
+  it('refuses an empty or too long tag', () => {
+    expect(() => buildBusyDays({ label: '   ', date: '2026-12-14' })).toThrow();
+    expect(() => buildBusyDays({ label: 'x'.repeat(21), date: '2026-12-14' })).toThrow();
+  });
+  it('shows WORK, BUSY, or the first letters of the tag on a calendar cell', () => {
+    expect(busyCode('Working')).toBe('WORK');
+    expect(busyCode('Busy')).toBe('BUSY');
+    expect(busyCode('Dinner out')).toBe('DINN');
+    expect(busyCode('Gym')).toBe('GYM');
+    expect(busyCode('!!')).toBe('BUSY');
   });
 });

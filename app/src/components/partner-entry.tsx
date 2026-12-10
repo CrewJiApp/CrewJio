@@ -1,6 +1,7 @@
 // The Add sheet for people who are not crew: copy the phone calendar, or add work / busy time,
 // a free day, or a holiday. Hours matter: busy until 18:00 still leaves the evening free.
-import { DutyInputError, buildBusyDays, buildLeave, buildOffDuty, type BusyLabel, type IsoDate } from '@crewjio/shared';
+import { MAX_TAG_LENGTH, DutyInputError, buildBusyDays, buildLeave, buildOffDuty, type BusyLabel, type IsoDate } from '@crewjio/shared';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useState, type MutableRefObject } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -15,9 +16,35 @@ import { colors, fonts, radius, space, touch, type } from '@/theme';
 type Tab = 'busy' | 'free' | 'away';
 type AwayKind = 'holiday' | 'busy_personal';
 
+const TAGS_KEY = 'crewjio.busy.tags.v1';
+const MAX_SAVED_TAGS = 8;
+const NEW_TAG = '\u0000new';
+
 export function PartnerEntryForm({ userId, startDate, saverRef }: { userId: string; startDate: IsoDate; saverRef: MutableRefObject<Saver | null> }) {
   const [tab, setTab] = useState<Tab>('busy');
   const [label, setLabel] = useState<BusyLabel>('Working');
+  // The person's own tags (Gym, Dinner, Study...) are kept on this phone and offered as chips.
+  const [savedTags, setSavedTags] = useState<string[]>([]);
+  const [newTag, setNewTag] = useState('');
+  useEffect(() => {
+    AsyncStorage.getItem(TAGS_KEY)
+      .then((raw) => {
+        const v = raw ? (JSON.parse(raw) as unknown) : [];
+        if (Array.isArray(v)) setSavedTags(v.filter((t): t is string => typeof t === 'string').slice(0, MAX_SAVED_TAGS));
+      })
+      .catch(() => {});
+  }, []);
+  const rememberTag = (tag: string) => {
+    const next = [tag, ...savedTags.filter((t) => t.toLowerCase() !== tag.toLowerCase())].slice(0, MAX_SAVED_TAGS);
+    setSavedTags(next);
+    AsyncStorage.setItem(TAGS_KEY, JSON.stringify(next)).catch(() => {});
+  };
+  const forgetTag = (tag: string) => {
+    const next = savedTags.filter((t) => t !== tag);
+    setSavedTags(next);
+    AsyncStorage.setItem(TAGS_KEY, JSON.stringify(next)).catch(() => {});
+    pickLabel('Busy');
+  };
   const [date, setDate] = useState<IsoDate>(startDate);
   const [endDate, setEndDate] = useState<IsoDate>(startDate);
   const [manyDays, setManyDays] = useState(false);
@@ -43,7 +70,9 @@ export function PartnerEntryForm({ userId, startDate, saverRef }: { userId: stri
     setErrors({});
     try {
       if (tab === 'busy') {
-        await backend.addDuties(userId, buildBusyDays({ label, date, endDate: manyDays ? endDate : undefined, weekdaysOnly: manyDays && weekdays, start, end, note }));
+        const name = label === NEW_TAG ? newTag : label;
+        await backend.addDuties(userId, buildBusyDays({ label: name, date, endDate: manyDays ? endDate : undefined, weekdaysOnly: manyDays && weekdays, start, end, note }));
+        if (name !== 'Working' && name !== 'Busy') rememberTag(name.trim().replace(/\s+/g, ' '));
       } else if (tab === 'free') {
         await backend.addDuties(userId, [buildOffDuty(date)]);
       } else {
@@ -108,7 +137,19 @@ export function PartnerEntryForm({ userId, startDate, saverRef }: { userId: stri
           <View style={styles.chips} accessibilityRole="radiogroup">
             <Chip label="Working" selected={label === 'Working'} onPress={() => pickLabel('Working')} />
             <Chip label="Busy" selected={label === 'Busy'} onPress={() => pickLabel('Busy')} />
+            {savedTags.map((t) => (
+              <Chip key={t} label={t} selected={label === t} onPress={() => pickLabel(t)} />
+            ))}
+            <Chip label="+ New tag" selected={label === NEW_TAG} onPress={() => pickLabel(NEW_TAG)} />
           </View>
+          {label === NEW_TAG ? (
+            <TextField label="Name your tag" value={newTag} onChangeText={setNewTag} placeholder="Gym, Dinner, Study" autoCapitalize="sentences" maxLength={MAX_TAG_LENGTH} error={errors.label} />
+          ) : null}
+          {savedTags.includes(label) ? (
+            <Pressable onPress={() => forgetTag(label)} accessibilityRole="button" accessibilityLabel={`Remove the tag ${label}`} style={styles.forget}>
+              <Text style={styles.forgetText}>Remove the tag “{label}”</Text>
+            </Pressable>
+          ) : null}
           <DateField label={manyDays ? 'From' : 'Date'} value={date} onChange={changeDate} error={errors.date} />
           <ToggleRow title="More than one day" subtitle="Like a working week" value={manyDays} onChange={setManyDays} />
           {manyDays ? (
@@ -156,6 +197,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   pair: { flexDirection: 'row', gap: space.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  forget: { minHeight: 44, justifyContent: 'center' },
+  forgetText: { fontFamily: fonts.medium, fontSize: 14, color: colors.muted, textDecorationLine: 'underline' },
   sync: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.lg + 2, borderRadius: radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.amber, minHeight: touch },
   syncIcon: { width: 52, height: 52, borderRadius: 14, backgroundColor: '#2A2414', alignItems: 'center', justifyContent: 'center' },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },

@@ -54,3 +54,17 @@ test('work hours and phone calendar times reach the crew partner, titles never e
   assert.deepEqual(await as(MAX, `select * from public.get_shared_roster($1, '2026-11-01', '2026-11-30')`, [LEE]), []);
   assert.deepEqual(await as(KIM, 'select * from public.duties where user_id = $1', [LEE]), []);
 });
+
+test('a custom tag such as Gym reaches the crew partner as written, and nobody else', async () => {
+  await as(
+    LEE,
+    `insert into public.duties (duty_date, kind, category, friends_label, report_time, arrive_time, source)
+     values ('2026-11-10', 'other', 'busy', 'Gym class', '18:00', '19:00', 'manual')`,
+  );
+  await assert.rejects(() =>
+    as(LEE, `insert into public.duties (duty_date, kind, category, friends_label, source) values ('2026-11-11', 'other', 'busy', '${'x'.repeat(41)}', 'manual')`),
+  );
+  const rows = await as(KIM, `select * from public.get_shared_roster($1, '2026-11-01', '2026-11-30')`, [LEE]);
+  assert.equal(rows.find((r) => r.day.toISOString().startsWith('2026-11-10')).label, 'Gym class');
+  assert.deepEqual(await as(MAX, `select * from public.get_shared_roster($1, '2026-11-01', '2026-11-30')`, [LEE]), []);
+});
