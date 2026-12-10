@@ -86,10 +86,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .catch(() => enter(null));
       return;
     }
-    supabase.auth.getSession().then(({ data }) => {
-      const u = data.session?.user;
-      return enter(u ? { id: u.id, suggestedName: nameFromMetadata(u.user_metadata) } : null);
-    });
+    // If the saved sign-in cannot be checked (slow or no connection), show the welcome screen
+    // after a few seconds instead of a blank one. A late answer still signs the person in.
+    const giveUp = setTimeout(() => setStatus((s) => (s === 'loading' ? 'signed_out' : s)), 8000);
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        const u = data.session?.user;
+        return enter(u ? { id: u.id, suggestedName: nameFromMetadata(u.user_metadata) } : null);
+      })
+      .catch(() => enter(null))
+      .finally(() => clearTimeout(giveUp));
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') void enter(null);
       if (event === 'SIGNED_IN' && session?.user) {
@@ -97,7 +104,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void enter({ id: u.id, suggestedName: nameFromMetadata(u.user_metadata) });
       }
     });
-    return () => sub.subscription.unsubscribe();
+    return () => {
+      clearTimeout(giveUp);
+      sub.subscription.unsubscribe();
+    };
   }, [enter]);
 
   const value = useMemo<AuthState>(() => {
@@ -219,6 +229,6 @@ export function signInErrorMessage(e: unknown): string | null {
   if (/provider is not enabled|Unsupported provider/i.test(msg)) return 'This sign-in option is not switched on yet.';
   if (/rate limit|too many/i.test(msg)) return 'Too many tries. Please wait a minute and try again.';
   if (/expired|invalid.*(otp|token)|token has expired/i.test(msg)) return 'That code did not work. Check it or ask for a new one.';
-  if (/network|fetch/i.test(msg)) return 'Can’t reach the server. Check your internet, and that app/.env.local has your real Supabase URL.';
+  if (/network|fetch/i.test(msg)) return 'Can’t reach CrewJio right now. Check your internet and try again.';
   return msg;
 }
