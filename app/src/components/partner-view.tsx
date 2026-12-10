@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CaretLeftIcon } from '@/components/icons';
 import { Avatar, DayCard, DayPartPicker } from '@/components/people';
 import { TONE_STYLE } from '@/components/roster-calendar';
+import { TogetherCalendar } from '@/components/together-calendar';
 import { Button } from '@/components/ui';
 import { social, socialErrorMessage, type PartnerLink } from '@/lib/social';
 import { useAuth } from '@/state/auth';
@@ -141,6 +142,9 @@ export function PartnerView({ link, embedded }: { link: PartnerLink; embedded?: 
             ))}
           </View>
         </View>
+
+        <Text style={type.overline}>YOUR CALENDARS TOGETHER</Text>
+        <TogetherCalendar me={profile} partner={partner} />
 
         <DayPartPicker value={part} onChange={setPart} />
 
