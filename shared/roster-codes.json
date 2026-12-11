@@ -1,7 +1,7 @@
 {
  "meta": {
   "source": "CM_ROSTER_CODES_24JUN21.pdf",
-  "count": 1083,
+  "count": 1085,
   "categories": [
    "busy",
    "flight",
@@ -7600,6 +7600,20 @@
    "description": "Flying duty (flight number + sector on the same row)",
    "category": "flight",
    "friendsSee": "Flying",
+   "blocksMatching": true,
+   "swappable": true
+  },
+  "R737": {
+   "description": "B737 TYPE RECENCY TEST, BACK TO STC 0830-1000H",
+   "category": "training",
+   "friendsSee": "Training",
+   "blocksMatching": true,
+   "swappable": true
+  },
+  "787C": {
+   "description": "B787 CONVERSION COURSE",
+   "category": "training",
+   "friendsSee": "Training",
    "blocksMatching": true,
    "swappable": true
   }

@@ -96,7 +96,10 @@ export function rowsToDuties(rows: RosterRow[]): NewDuty[] {
     const timed = category === 'standby' || category === 'reserve' || category === 'training';
     // A standby or reserve row with no times uses the hours its code states (SS60 is 06:00 to
     // 23:59), so an early start is known even when the roster view only shows the code.
-    const stated = timed && category !== 'training' && !row.rpt && !row.std && !row.sta && known ? hoursInDescription(known.description) : null;
+    // A training code that states its own hours (R737: 0830-1000) always uses them: the roster
+    // row only shows a placeholder time for it.
+    const stated =
+      timed && known && (category === 'training' || (!row.rpt && !row.std && !row.sta)) ? hoursInDescription(known.description) : null;
     out.push({
       date: row.date,
       kind: CATEGORY_KIND[category],

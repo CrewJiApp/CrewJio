@@ -121,3 +121,23 @@ describe('standby imported without times', () => {
     expect(classifyPersonDays(roster, '2026-12-15', '2026-12-15')[0]).toMatchObject({ status: 'Daytime', note: 'Off, but reports 0600 next morning' });
   });
 });
+
+describe('January 2027 training days', () => {
+  const rows = [
+    { date: '2027-01-14', duty: 'R737', rpt: '0831', std: '0831', sta: '0931' },
+    { date: '2027-01-18', duty: '787C', rpt: '0845', std: '0845', sta: '1730' },
+    { date: '2027-01-19', duty: 'S781', rpt: '0845', std: '0845', sta: '1730' },
+    { date: '2027-01-20', duty: 'S782', rpt: '0845', std: '0845', sta: '1730' },
+  ] as RosterRow[];
+  const duties = rowsToDuties(rows);
+
+  it('knows all three training days, none needing a look', () => {
+    expect(duties.map((d) => d.category)).toEqual(['training', 'training', 'training', 'training']);
+    expect(duties.some((d) => d.needsReview)).toBe(false);
+  });
+
+  it('R737 recency is 08:30 to 10:00 (back to STC)', () => {
+    expect(duties[0]).toMatchObject({ reportTime: '0830', arriveTime: '1000' });
+    expect(duties[1]).toMatchObject({ reportTime: '0845', arriveTime: '1730' });
+  });
+});

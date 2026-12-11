@@ -2,7 +2,7 @@
 import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { longDate, type IsoDate } from '@crewjio/shared';
 import { useState, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, fonts, radius, space, type } from '@/theme';
 
@@ -89,6 +89,54 @@ const timeToDate = (v: string) => {
 };
 const dateToTime = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
+const ROW_H = 44;
+const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
+
+function PickColumn({ items, selected, onPick, label }: { items: string[]; selected: string; onPick: (v: string) => void; label: string }) {
+  return (
+    <ScrollView
+      style={{ height: ROW_H * 4 }}
+      contentOffset={{ x: 0, y: Math.max(0, items.indexOf(selected) - 1) * ROW_H }}
+      showsVerticalScrollIndicator={false}
+      nestedScrollEnabled
+      accessibilityLabel={label}>
+      {items.map((it) => {
+        const on = it === selected;
+        return (
+          <Pressable
+            key={it}
+            onPress={() => onPick(it)}
+            accessibilityRole="button"
+            accessibilityLabel={`${label} ${it}`}
+            accessibilityState={{ selected: on }}
+            style={{ height: ROW_H, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: on ? colors.amber : 'transparent' }}>
+            <Text style={[styles.mono, { fontSize: 20, color: on ? colors.onAmber : colors.cloud }]}>{it}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** Two columns, hours 00 to 23 and minutes 00 to 59, tap to choose. Works the same on every phone. */
+function HourMinuteColumns({ value, onChange }: { value: string; onChange: (hhmm: string) => void }) {
+  const h = value.slice(0, 2);
+  const m = value.slice(3);
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, padding: 8 }}>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.mono, { color: colors.muted, textAlign: 'center', fontSize: 12, marginBottom: 4 }]}>HOUR</Text>
+        <PickColumn items={HOURS} selected={h} label="Hour" onPick={(v) => onChange(`${v}:${m}`)} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.mono, { color: colors.muted, textAlign: 'center', fontSize: 12, marginBottom: 4 }]}>MIN</Text>
+        <PickColumn items={MINUTES} selected={m} label="Minute" onPick={(v) => onChange(`${h}:${v}`)} />
+      </View>
+    </View>
+  );
+}
+
 /** Time field: tap to pick from the phone's own time wheel (24-hour), no typing. Typed on the web preview. */
 export function TimeField({
   label,
@@ -131,7 +179,7 @@ export function TimeField({
       </Pressable>
       {open && Platform.OS === 'ios' ? (
         <View style={styles.pickerWrap}>
-          <DateTimePicker value={timeToDate(value)} mode="time" display="spinner" locale="en_GB" is24Hour themeVariant="dark" textColor={colors.cloud} minuteInterval={1} onChange={picked} />
+          <HourMinuteColumns value={cleanTime(value) ?? '09:00'} onChange={onChange} />
           <View style={styles.timeActions}>
             {shown ? (
               <Pressable onPress={() => { onChange(''); setOpen(false); }} accessibilityRole="button" accessibilityLabel={`Clear ${label}`} style={styles.timeBtn}>
