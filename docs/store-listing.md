@@ -122,7 +122,7 @@ WHAT TO TRY
 • Roster tab: tap + then "Code", type STBY, and pick it. Or use Flight, Training, Standby and Off / Leave.
 • Crew tab: New group creates a private group with an invite code. Groups only show members' rosters at the level each member chooses.
 • Partner tab: connects two people with a one-time code.
-• Me tab: Privacy policy, Terms, Help, Sign out and Delete my account (this permanently deletes the account and its data).
+• Me tab: World clock and Rest timer (a calculator that shows when a rest period ends in two time zones; it does not set alarms), Privacy policy, Terms, Help, Sign out and Delete my account (this permanently deletes the account and its data).
 
 NOTES
 • "Import whole month" reads screenshots of an airline's crew roster app, which reviewers will not have. Everything else works without it, and manual entry is on the + button. Screenshots are processed by an AI service to read the rows and are not stored.
