@@ -255,3 +255,11 @@ describe('standby called up to a flight', () => {
     expect(standbyToReplace([standby, reserve], flight)).toEqual([]);
   });
 });
+
+describe('a typed flight landing after midnight', () => {
+  it('shows on the next day without ticking +1', async () => {
+    const { buildFlightDuties } = await import('../src');
+    const duties = buildFlightDuties({ date: '2026-12-05', flightNumber: 'SQ 321', from: 'LHR', to: 'SIN', departTime: '2300', arriveTime: '0020' } as never);
+    expect(duties[0]).toMatchObject({ arriveDate: '2026-12-06' });
+  });
+});

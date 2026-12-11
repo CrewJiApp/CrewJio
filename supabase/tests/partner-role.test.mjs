@@ -68,3 +68,10 @@ test('a custom tag such as Gym reaches the crew partner as written, and nobody e
   assert.equal(rows.find((r) => r.day.toISOString().startsWith('2026-11-10')).label, 'Gym class');
   assert.deepEqual(await as(MAX, `select * from public.get_shared_roster($1, '2026-11-01', '2026-11-30')`, [LEE]), []);
 });
+
+test('new group invite codes are 6 characters and can be typed in capitals', async () => {
+  const [g] = await as(KIM, `select * from public.create_group('Short code')`);
+  assert.match(g.invite_code, /^[a-hj-km-np-z2-9]{6}$/);
+  const id = await as(MAX, 'select public.join_group($1)', [` ${g.invite_code.toUpperCase()} `]);
+  assert.equal(id[0].join_group, g.id);
+});

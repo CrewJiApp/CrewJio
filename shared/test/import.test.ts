@@ -141,3 +141,16 @@ describe('January 2027 training days', () => {
     expect(duties[1]).toMatchObject({ reportTime: '0845', arriveTime: '1730' });
   });
 });
+
+describe('codes from the January 2027 roster key', () => {
+  it('knows TVL, AALV, ATDO, OFFD, LO and FLY', () => {
+    const duties = rowsToDuties(['TVL', 'AALV', 'ATDO', 'OFFD', 'LO'].map((duty, i) => ({ date: `2027-01-0${i + 1}`, duty })) as RosterRow[]);
+    expect(duties.some((d) => d.needsReview)).toBe(false);
+    expect(duties.map((d) => d.category)).toEqual(['busy', 'leave', 'off', 'off', 'layover']);
+  });
+
+  it('a flight landing at 00:20 lands the next day', () => {
+    const [d] = rowsToDuties([{ date: '2026-12-05', duty: 'FLY', flight: 'SQ 321', sector: 'LHR-SIN', rpt: '2100', std: '2300', sta: '0020' }] as RosterRow[]);
+    expect(d).toMatchObject({ date: '2026-12-05', arriveDate: '2026-12-06', arriveTime: '0020' });
+  });
+});

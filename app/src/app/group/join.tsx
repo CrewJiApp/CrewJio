@@ -40,7 +40,7 @@ export default function JoinGroup() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <StepHeader title="Got a code?" subtitle="Paste the code your friend sent you." />
-          <TextField label="Group code" value={code} onChangeText={setCode} placeholder="3f9a1c27b04e" mono maxLength={20} error={error} autoFocus />
+          <TextField label="Group code" value={code} onChangeText={setCode} placeholder="k7m3qx" mono maxLength={20} autoCapitalize="none" error={error} autoFocus />
           <InfoNote icon={<LockSimpleIcon size={20} color={colors.muted} />}>
             You start by sharing your off days only. You can show this group more once you’re in.
           </InfoNote>

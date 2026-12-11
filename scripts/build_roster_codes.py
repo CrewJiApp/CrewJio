@@ -61,10 +61,15 @@ for i, code in enumerate(order):
 result["FLY"] = {"description": "Flying duty (flight number + sector on the same row)", "category": "flight",
                  "friendsSee": "Flying", "blocksMatching": True, "swappable": True}
 
-# Codes seen on real rosters that are missing from the PDF
-for code, desc in {"R737": "B737 TYPE RECENCY TEST, BACK TO TRAINING CENTRE 0830-1000H", "787C": "B787 SERVICE TRAINING CONVERSION 0845-1730H"}.items():
-    result[code] = {"description": desc, "category": "training", "friendsSee": "Training",
-                    "blocksMatching": True, "swappable": True}
+# Codes seen on real rosters that are missing from the PDF (description, category, friends see, blocks, swappable)
+EXTRA = {
+    "787C": ("STC-B787 SVC TRG-TOKEN 0845-1730H", "training", "Training", True, True),
+    "R737": ("B737 TYPE RECENCY TEST 0830-1000H", "training", "Training", True, True),
+    "TVL": ("TRAVEL", "busy", "Busy", True, False),
+}
+for code, (desc, cat, friends, blocks, swappable) in EXTRA.items():
+    result[code] = {"description": desc, "category": cat, "friendsSee": friends,
+                    "blocksMatching": blocks, "swappable": swappable}
 
 meta = {"source": "CM_ROSTER_CODES_24JUN21.pdf", "count": len(result),
         "categories": sorted({v["category"] for v in result.values()}),

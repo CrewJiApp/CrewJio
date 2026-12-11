@@ -3,6 +3,7 @@
 // roster-codes.json; unknown codes are kept but flagged "needs a look", never guessed.
 import { friendsLabel, hoursInDescription, lookupCode, type CodeCategory } from './roster-codes';
 import { addDays } from './dates';
+import { landsAfterMidnight } from './duty-times';
 import type { DutyKind, HHMM, IsoDate } from './duty';
 import type { NewDuty } from './duty-entry';
 
@@ -111,7 +112,8 @@ export function rowsToDuties(rows: RosterRow[]): NewDuty[] {
       reportTime: isFlight ? time(row.rpt) : timed ? (stated?.start ?? time(row.rpt ?? row.std)) : null,
       departTime: isFlight ? time(row.std) : null,
       arriveTime: isFlight || timed ? (stated?.end ?? time(row.sta)) : null,
-      arriveDate: null,
+      // A flight that takes off in the day and lands in the early hours lands the next day (2300 to 0020).
+      arriveDate: isFlight && landsAfterMidnight(time(row.std), time(row.sta)) ? addDays(row.date, 1) : null,
       note: null,
       source: 'import',
       needsReview: !known,

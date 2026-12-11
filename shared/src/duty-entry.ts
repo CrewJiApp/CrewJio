@@ -1,6 +1,7 @@
 // Manual duty entry: turns what the user types into duty and holiday rows, with validation.
 // Used by the Add duty sheet; the database constraints in core_schema.sql mirror these rules.
 import { addDays, daysBetween, isIsoDate, weekdayIndex } from './dates';
+import { landsAfterMidnight } from './duty-times';
 import { KIND_CATEGORY, type Duty, type DutyKind, type HHMM, type Holiday, type HolidayKind, type IsoDate } from './duty';
 
 /** A duty before it is saved: no id or owner yet. */
@@ -124,14 +125,18 @@ export const MAX_TRIP_DAYS = 14;
 
 function leg(input: FlightLegInput, from: string, to: string, prefix: string, reportTime: HHMM | null): NewDuty {
   const date = checkDate(input.date, `${prefix}date`);
+  const departTime = optionalTime(input.departTime, `${prefix}departTime`);
+  const arriveTime = optionalTime(input.arriveTime, `${prefix}arriveTime`);
+  // Landing in the early hours after taking off earlier in the day means the next day, e.g. 2300 to 0020.
+  const nextDay = input.arrivesNextDay || landsAfterMidnight(departTime, arriveTime);
   return {
     ...base('flight', date),
     flightNumber: required(normaliseFlightNumber(input.flightNumber), `${prefix}flightNumber`, 'Flight number looks like SQ 322.'),
     sector: `${from}-${to}`,
     reportTime,
-    departTime: optionalTime(input.departTime, `${prefix}departTime`),
-    arriveTime: optionalTime(input.arriveTime, `${prefix}arriveTime`),
-    arriveDate: input.arrivesNextDay ? addDays(date, 1) : null,
+    departTime,
+    arriveTime,
+    arriveDate: nextDay ? addDays(date, 1) : null,
   };
 }
 

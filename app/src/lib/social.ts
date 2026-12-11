@@ -209,7 +209,7 @@ function demoSocial(): Social {
       ...g.memberIds.map((id) => ({ profile: DEMO_FRIENDS.find((f) => f.id === id)!, groupRole: 'member' as const, sharingLevel: 'full' as SharingLevel })),
     ],
   });
-  const code = () => Math.random().toString(16).slice(2, 14).padEnd(12, '0');
+  const code = () => Array.from({ length: 6 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
   return {
     async listGroups(me) {
       return (await readDemo()).groups.map((g) => toGroup(me, g));

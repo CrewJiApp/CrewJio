@@ -1,7 +1,7 @@
 {
  "meta": {
   "source": "CM_ROSTER_CODES_24JUN21.pdf",
-  "count": 1085,
+  "count": 1086,
   "categories": [
    "busy",
    "flight",
@@ -7604,18 +7604,25 @@
    "swappable": true
   },
   "R737": {
-   "description": "B737 TYPE RECENCY TEST, BACK TO TRAINING CENTRE 0830-1000H",
+   "description": "B737 TYPE RECENCY TEST 0830-1000H",
    "category": "training",
    "friendsSee": "Training",
    "blocksMatching": true,
    "swappable": true
   },
   "787C": {
-   "description": "B787 SERVICE TRAINING CONVERSION 0845-1730H",
+   "description": "STC-B787 SVC TRG-TOKEN 0845-1730H",
    "category": "training",
    "friendsSee": "Training",
    "blocksMatching": true,
    "swappable": true
+  },
+  "TVL": {
+   "description": "TRAVEL",
+   "category": "busy",
+   "friendsSee": "Busy",
+   "blocksMatching": true,
+   "swappable": false
   }
  }
 }
