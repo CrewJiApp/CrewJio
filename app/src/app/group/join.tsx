@@ -21,8 +21,8 @@ export default function JoinGroup() {
 
   const join = async () => {
     if (!profile) return;
-    const clean = code.replace(/[^0-9a-f]/gi, '');
-    if (!demo && clean.length !== 12) return setError('Group codes have 12 letters and numbers.');
+    const clean = code.replace(/[^0-9a-z]/gi, '').toLowerCase();
+    if (!demo && clean.length !== 6 && clean.length !== 12) return setError('Group codes have 6 letters and numbers.');
     setBusy(true);
     setError(null);
     try {
