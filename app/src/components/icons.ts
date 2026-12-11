@@ -19,3 +19,8 @@ export { TrashIcon } from 'phosphor-react-native/src/icons/Trash';
 export { UserIcon } from 'phosphor-react-native/src/icons/User';
 export { UsersIcon } from 'phosphor-react-native/src/icons/Users';
 export { WarningCircleIcon } from 'phosphor-react-native/src/icons/WarningCircle';
+export { ClockIcon } from 'phosphor-react-native/src/icons/Clock';
+export { GlobeIcon } from 'phosphor-react-native/src/icons/Globe';
+export { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass';
+export { TimerIcon } from 'phosphor-react-native/src/icons/Timer';
+export { XIcon } from 'phosphor-react-native/src/icons/X';

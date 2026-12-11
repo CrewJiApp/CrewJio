@@ -56,6 +56,10 @@ FIND THE BEST DAY
 • See which days everyone is off, who is free from the evening, and who has just landed.
 • Crew Match lets you pick friends from any group and see the next two weeks at a glance.
 
+TOOLS FOR CREW
+• A world clock for as many cities as you like, with each place's own daylight saving.
+• A rest timer: key in how long your rest is, and see when it ends in Singapore time and in your station's time, ready to set an alarm.
+
 PARTNERS AND FAMILY
 • Connect with your partner to see their roster next to yours and the days you are both home.
 • Copy your phone calendar (only the times, never event names) so we skip your busy times. Not crew? Add your own work or busy time too, and see when you are both free.

@@ -7,6 +7,7 @@ import {
   DutyInputError,
   HOLIDAY_LABELS,
   buildFlightDuties,
+  standbyToReplace,
   buildLeave,
   buildOffDuty,
   buildTimedDuty,
@@ -33,6 +34,21 @@ import { colors, fonts, radius, space, touch, type } from '@/theme';
 
 type Tab = 'code' | 'flight' | 'timed' | 'standby' | 'leave';
 type LeaveChoice = 'off' | HolidayKind;
+
+type ReplaceChoice = 'replace' | 'keep' | 'cancel';
+
+/** "You are on standby that day. Replace it with this flight?" Plain confirm on the web preview. */
+function askReplaceStandby(kind: 'standby' | 'reserve'): Promise<ReplaceChoice> {
+  const word = kind === 'reserve' ? 'reserve' : 'standby';
+  if (Platform.OS === 'web') return Promise.resolve(globalThis.confirm?.(`You are on ${word} that day. Replace it with this flight?`) === false ? 'keep' : 'replace');
+  return new Promise((resolve) =>
+    Alert.alert(`Called up from ${word}?`, `You have ${word} on that day. Replace it with this flight?`, [
+      { text: 'Replace it', onPress: () => resolve('replace') },
+      { text: 'Keep both', onPress: () => resolve('keep') },
+      { text: 'Cancel', style: 'cancel', onPress: () => resolve('cancel') },
+    ], { cancelable: true, onDismiss: () => resolve('cancel') }),
+  );
+}
 
 export default function AddDuty() {
   const { user, profile } = useAuth();
@@ -113,7 +129,18 @@ export default function AddDuty() {
           arrivesNextDay: nextDay,
           returnFlight: hasReturn ? { date: retDate, flightNumber: retNumber, departTime: retDepart, arriveTime: retArrive, arrivesNextDay: retNextDay } : undefined,
         });
+        // Called up from standby: offer to swap the standby for the flight.
+        const onDay = await backend.loadRoster(user.id, date, date);
+        const taken = standbyToReplace(onDay.duties, duties);
+        let replace = false;
+        if (taken.length > 0) {
+          const choice = await askReplaceStandby(taken[0]!.kind === 'reserve' ? 'reserve' : 'standby');
+          if (choice === 'cancel') return;
+          replace = choice === 'replace';
+        }
         await backend.addDuties(user.id, duties);
+        // Add first, delete after, so a failed save never loses the standby.
+        if (replace) for (const d of taken) await backend.deleteDuty(d.id);
       } else if (tab === 'timed') {
         await backend.addDuties(user.id, [buildTimedDuty({ kind: timedKind, date, start, end, note })]);
       } else if (tab === 'standby') {

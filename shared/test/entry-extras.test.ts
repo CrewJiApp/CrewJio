@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DutyInputError,
   buildBusyDays,
+  standbyToReplace,
   busyCode,
   buildCodedDuties,
   buildFlightDuties,
@@ -238,5 +239,19 @@ describe('custom busy tags', () => {
     expect(busyCode('Dinner out')).toBe('DINN');
     expect(busyCode('Gym')).toBe('GYM');
     expect(busyCode('!!')).toBe('BUSY');
+  });
+});
+
+describe('standby called up to a flight', () => {
+  const standby = { id: 's1', date: '2026-12-14', kind: 'standby' };
+  const reserve = { id: 's2', date: '2026-12-15', kind: 'reserve' };
+  const training = { id: 't1', date: '2026-12-14', kind: 'training' };
+  it('takes over the standby on the day the flight leaves, and nothing else', () => {
+    const flight = buildFlightDuties({ date: '2026-12-14', flightNumber: 'SQ 322', from: 'SIN', to: 'LHR', departTime: '2320', arriveTime: '0620', arrivesNextDay: true });
+    expect(standbyToReplace([standby, reserve, training], flight).map((d) => d.id)).toEqual(['s1']);
+  });
+  it('leaves a standby alone when no flight is added that day', () => {
+    const flight = buildFlightDuties({ date: '2026-12-20', flightNumber: 'SQ 322', from: 'SIN', to: 'LHR', departTime: '2320', arriveTime: '0620', arrivesNextDay: true });
+    expect(standbyToReplace([standby, reserve], flight)).toEqual([]);
   });
 });

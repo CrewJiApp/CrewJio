@@ -116,6 +116,12 @@ export default function MeTab() {
           <Text style={[type.small, styles.note]}>Preview mode: no Supabase keys are set, so your profile and duties are saved on this phone only.</Text>
         ) : null}
 
+        <Text style={type.overline}>TOOLS</Text>
+        <View style={styles.card}>
+          <LinkRow label="World clock" onPress={() => router.push('/world-clock')} />
+          {profile.role !== 'partner' ? <LinkRow label="Rest timer" onPress={() => router.push('/rest-timer')} /> : null}
+        </View>
+
         <View style={styles.card}>
           <LinkRow label="Privacy policy" onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} />
           <LinkRow label="Terms of use" onPress={() => WebBrowser.openBrowserAsync(TERMS_URL)} />

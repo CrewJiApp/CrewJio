@@ -270,3 +270,13 @@ export function buildLeave(input: { kind: HolidayKind; startDate: string; endDat
     note: input.note?.trim() ? input.note.trim().slice(0, 500) : null,
   };
 }
+
+/**
+ * Standby or reserve duties that a new flight takes over: the person was on standby that day and
+ * has now been called up. Matches on the flight's own day (not the layover days after it), and only
+ * standby or reserve at base or away, never training or anything else.
+ */
+export function standbyToReplace<T extends { date: string; kind: string }>(existing: T[], added: Pick<NewDuty, 'date' | 'kind'>[]): T[] {
+  const flightDays = new Set(added.filter((d) => d.kind === 'flight').map((d) => d.date));
+  return existing.filter((d) => (d.kind === 'standby' || d.kind === 'reserve') && flightDays.has(d.date));
+}
