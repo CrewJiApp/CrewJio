@@ -125,7 +125,7 @@ describe('standby imported without times', () => {
 describe('January 2027 training days', () => {
   const rows = [
     { date: '2027-01-14', duty: 'R737', rpt: '0831', std: '0831', sta: '0931' },
-    { date: '2027-01-18', duty: '787C', rpt: '0845', std: '0845', sta: '1730' },
+    { date: '2027-01-18', duty: '787C', rpt: '0831', std: '0831', sta: '0931' },
     { date: '2027-01-19', duty: 'S781', rpt: '0845', std: '0845', sta: '1730' },
     { date: '2027-01-20', duty: 'S782', rpt: '0845', std: '0845', sta: '1730' },
   ] as RosterRow[];

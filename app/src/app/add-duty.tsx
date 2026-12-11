@@ -226,7 +226,7 @@ export default function AddDuty() {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: tab === t }}
                 style={[styles.tab, tab === t && styles.tabOn]}>
-                <Text style={[styles.tabText, tab === t && styles.tabTextOn]} numberOfLines={2}>
+                <Text style={[styles.tabText, tab === t && styles.tabTextOn]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85}>
                   {label}
                 </Text>
               </Pressable>
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: 6 },
   tab: { flex: 1, minHeight: 52, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   tabOn: { backgroundColor: colors.amber, borderColor: colors.amber },
-  tabText: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 17, color: colors.cloud, textAlign: 'center' },
+  tabText: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: colors.cloud, textAlign: 'center' },
   tabTextOn: { fontFamily: fonts.bold, color: colors.onAmber },
   pair: { flexDirection: 'row', gap: space.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

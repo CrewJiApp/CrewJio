@@ -7604,14 +7604,14 @@
    "swappable": true
   },
   "R737": {
-   "description": "B737 TYPE RECENCY TEST, BACK TO STC 0830-1000H",
+   "description": "B737 TYPE RECENCY TEST, BACK TO TRAINING CENTRE 0830-1000H",
    "category": "training",
    "friendsSee": "Training",
    "blocksMatching": true,
    "swappable": true
   },
   "787C": {
-   "description": "B787 CONVERSION COURSE",
+   "description": "B787 SERVICE TRAINING CONVERSION 0845-1730H",
    "category": "training",
    "friendsSee": "Training",
    "blocksMatching": true,
