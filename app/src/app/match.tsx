@@ -100,6 +100,11 @@ export default function CrewMatch() {
                 {joinNames(people, profile)}
               </Text>
             </View>
+            {ranking.days.length > 0 ? (
+              <Text style={type.small}>
+                {shortDate(ranking.days[0]!.date)} to {shortDate(ranking.days[ranking.days.length - 1]!.date)}
+              </Text>
+            ) : null}
             {[0, 7].map((rowStart) => (
               <View key={rowStart} style={styles.gridRow}>
                 {ranking.days.slice(rowStart, rowStart + 7).map((d) => {

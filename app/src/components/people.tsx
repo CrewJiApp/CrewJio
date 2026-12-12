@@ -81,12 +81,13 @@ export function DayPartPicker({ value, onChange }: { value: DayPart; onChange: (
 
 /** A best-day card (mockup 15): date block, title, explanation, badge. */
 export function DayCard({ date, title, detail, status, highlight }: { date: IsoDate; title: string; detail: string; status: DayStatus; highlight?: boolean }) {
-  const [dow, day] = shortDate(date).split(' ');
+  const [dow, day, month] = shortDate(date).split(' ');
   return (
     <View style={[styles.dayCard, highlight && styles.dayCardOn]} accessible accessibilityLabel={`${shortDate(date)}. ${title}. ${detail}. ${STATUS_BADGE[status].label}`}>
       <View style={styles.dayDate}>
         <Text style={styles.dow}>{dow!.toUpperCase()}</Text>
         <Text style={styles.dayNum}>{day}</Text>
+        <Text style={styles.dow}>{month!.toUpperCase()}</Text>
       </View>
       <View style={styles.flex}>
         <Text style={type.bodyStrong}>{title}</Text>
@@ -110,7 +111,7 @@ const styles = StyleSheet.create({
   badgeText: { fontFamily: fonts.bold, fontSize: 13 },
   dayCard: { flexDirection: 'row', alignItems: 'center', gap: space.lg, backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg },
   dayCardOn: { borderWidth: 1.5, borderColor: colors.teal },
-  dayDate: { width: 44, alignItems: 'center' },
+  dayDate: { width: 48, alignItems: 'center' },
   dow: { fontFamily: fonts.medium, fontSize: 12, color: colors.muted },
   dayNum: { fontFamily: fonts.bold, fontSize: 26, color: colors.cloud, lineHeight: 30 },
 });
