@@ -12,6 +12,8 @@ export interface ParsedRow {
   rpt?: string;
   std?: string;
   sta?: string;
+  /** The arrival is on the day after the row's date (Scoot marks these with a small 1). */
+  staNextDay?: true;
   /** Pink highlighted days in the airline's calendar view are training. */
   highlight?: 'pink';
 }
@@ -40,10 +42,16 @@ export function cleanTime(value: unknown): string | undefined {
   return Number(p.slice(0, 2)) < 24 && Number(p.slice(2)) < 60 ? p : undefined;
 }
 
-/** "sq322", "SQ 322" -> "SQ 322". */
+/**
+ * "sq322", "SQ 322" -> "SQ 322". Scoot prints the number alone ("894"), which is TR 894:
+ * SIA always prints its letters, so a bare number can only be Scoot's.
+ */
 export function cleanFlight(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
-  const m = /^([A-Z0-9]{2})\s*(\d{1,4}[A-Z]?)$/.exec(value.trim().toUpperCase());
+  const v = value.trim().toUpperCase();
+  const bare = /^\d{1,4}[A-Z]?$/.exec(v);
+  if (bare) return `TR ${v}`;
+  const m = /^([A-Z0-9]{2})\s*(\d{1,4}[A-Z]?)$/.exec(v);
   return m && !/^\d{2}$/.test(m[1]!) ? `${m[1]} ${m[2]}` : undefined;
 }
 
@@ -87,6 +95,7 @@ export function sanitizeRows(raw: unknown): { rows: ParsedRow[]; dropped: number
     if (rpt) row.rpt = rpt;
     if (std) row.std = std;
     if (sta) row.sta = sta;
+    if (sta && r.staNextDay === true) row.staNextDay = true;
     if (highlight) row.highlight = highlight;
     // Screenshots overlap when a long list is split in several, so the same row can come twice.
     const key = JSON.stringify(row);

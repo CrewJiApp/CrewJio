@@ -154,3 +154,60 @@ describe('codes from the January 2027 roster key', () => {
     expect(d).toMatchObject({ date: '2026-12-05', arriveDate: '2026-12-06', arriveTime: '0020' });
   });
 });
+
+// The Scoot "Personal Crew Schedule Report" for January 2027, as Claude is asked to return it:
+// bare flight numbers, one row per flight, and staNextDay where the roster marks a next-day landing.
+const scootJanuary = [
+  { date: '2027-01-01', duty: 'FLY', flight: '894', sector: 'SIN-NRT', rpt: '22:00', std: '23:30', sta: '07:10', staNextDay: true },
+  { date: '2027-01-02', duty: 'OOFF', sector: 'NRT' },
+  { date: '2027-01-03', duty: 'FLY', flight: '895', sector: 'NRT-SIN', rpt: '07:50', std: '08:50', sta: '15:30' },
+  { date: '2027-01-04', duty: 'FLY', flight: '740', sector: 'SIN-CJB', rpt: '19:35', std: '20:45', sta: '22:40' },
+  { date: '2027-01-04', duty: 'FLY', flight: '741', sector: 'CJB-SIN', std: '23:40', sta: '06:45', staNextDay: true },
+  { date: '2027-01-06', duty: 'OFF' },
+  { date: '2027-01-10', duty: 'DS24' },
+  { date: '2027-01-11', duty: 'FLY', flight: '38', sector: 'SIN-MEL', rpt: '09:25', std: '10:55', sta: '21:20' },
+  { date: '2027-01-12', duty: 'OOFF', sector: 'MEL' },
+  { date: '2027-01-13', duty: 'FLY', flight: '59', sector: 'MEL-SIN', rpt: '12:25', std: '13:25', sta: '18:20' },
+  { date: '2027-01-14', duty: 'OFFU' },
+  { date: '2027-01-19', duty: 'FLY', flight: '156', sector: 'SIN-SHE', rpt: '01:15', std: '02:45', sta: '09:35' },
+  { date: '2027-01-30', duty: 'FLY', flight: '893', sector: 'TPE-SIN', rpt: '22:20', std: '23:20', sta: '04:00', staNextDay: true },
+];
+
+describe('a Scoot roster', () => {
+  const { rows, dropped } = sanitizeRows(scootJanuary);
+  const duties = rowsToDuties(rows as RosterRow[]);
+  const on = (date: string, flight?: string) => duties.find((d) => d.date === date && (!flight || d.flightNumber === flight))!;
+
+  it('keeps every row and gives bare flight numbers the TR prefix', () => {
+    expect(dropped).toBe(0);
+    expect(rows).toHaveLength(scootJanuary.length);
+    expect(on('2027-01-01').flightNumber).toBe('TR 894');
+    expect(on('2027-01-11').flightNumber).toBe('TR 38');
+  });
+
+  it('knows every Scoot code, so nothing needs a look', () => {
+    expect(duties.some((d) => d.needsReview)).toBe(false);
+    expect(on('2027-01-06').category).toBe('off');
+    expect(on('2027-01-14').category).toBe('off');
+    expect(on('2027-01-10')).toMatchObject({ category: 'standby', kind: 'standby', reportTime: '0000', arriveTime: '2359' });
+    expect(on('2027-01-12')).toMatchObject({ category: 'layover', kind: 'layover', sector: 'MEL' });
+  });
+
+  it('puts a landing the roster marks as next day on the next day, even after 06:00', () => {
+    expect(on('2027-01-01')).toMatchObject({ departTime: '2330', arriveTime: '0710', arriveDate: '2027-01-02' });
+    expect(on('2027-01-04', 'TR 741')).toMatchObject({ departTime: '2340', arriveTime: '0645', arriveDate: '2027-01-05' });
+    expect(on('2027-01-30')).toMatchObject({ arriveDate: '2027-01-31' });
+  });
+
+  it('keeps a same-day landing on its own day and gives the second flight no report time', () => {
+    expect(on('2027-01-03').arriveDate).toBeNull();
+    expect(on('2027-01-04', 'TR 740').reportTime).toBe('1935');
+    expect(on('2027-01-04', 'TR 741').reportTime).toBeNull();
+    expect(on('2027-01-19')).toMatchObject({ reportTime: '0115', departTime: '0245', arriveDate: null });
+  });
+
+  it('never carries crew names or staff numbers, even if they are sent', () => {
+    const dirty = sanitizeRows([{ ...scootJanuary[0], crew: 'CPT - 3899 - Romien Chandrasegaran', staffNo: '5874', name: 'Lee Chi Kei' }]);
+    expect(JSON.stringify(dirty.rows)).not.toMatch(/3899|5874|Romien|Lee Chi Kei/);
+  });
+});

@@ -66,6 +66,10 @@ EXTRA = {
     "787C": ("STC-B787 SVC TRG-TOKEN 0845-1730H", "training", "Training", True, True),
     "R737": ("B737 TYPE RECENCY TEST 0830-1000H", "training", "Training", True, True),
     "TVL": ("TRAVEL", "busy", "Busy", True, False),
+    # Scoot roster codes (from a Scoot Personal Crew Schedule Report).
+    "DS24": ("CABIN CREW STANDBY AT PLANNED 24 HRS 0000-2359H", "standby", "Standby", True, True),
+    "OOFF": ("OVERSEA OFF", "layover", "Away (layover)", True, False),
+    "OFFU": ("24 HOURS NON-ANR OFF DAY", "off", "Off", False, False),
 }
 for code, (desc, cat, friends, blocks, swappable) in EXTRA.items():
     result[code] = {"description": desc, "category": cat, "friendsSee": friends,

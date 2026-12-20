@@ -118,3 +118,18 @@ test('a PDF is sent to Claude as a document, and its pages are counted', () => {
   assert.equal(pdfPageCount(pdf(40)), 40);
   assert.equal(pdfPageCount('!!not base64!!'), Infinity);
 });
+
+test('Scoot roster rows: bare flight numbers become TR, next-day landings are kept, crew is dropped', () => {
+  assert.equal(cleanFlight('894'), 'TR 894');
+  assert.equal(cleanFlight('38'), 'TR 38');
+  assert.equal(cleanFlight('SQ 38'), 'SQ 38');
+  const { rows } = sanitizeRows([
+    { date: '2027-01-04', duty: 'FLY', flight: '741', sector: 'CJB - SIN', std: '23:40', sta: '06:45', staNextDay: true, crew: 'CPT - 5127 - Kwok Chun Fai' },
+    { date: '2027-01-03', duty: 'FLY', flight: '895', sector: 'NRT-SIN', std: '08:50', sta: '15:30', staNextDay: false },
+  ]);
+  assert.deepEqual(rows[0], { date: '2027-01-04', duty: 'FLY', flight: 'TR 741', sector: 'CJB-SIN', std: '2340', sta: '0645', staNextDay: true });
+  assert.equal('staNextDay' in rows[1], false);
+  assert.ok(!JSON.stringify(rows).includes('Kwok'));
+  assert.ok(SYSTEM_PROMPT.includes('SCOOT') && SYSTEM_PROMPT.includes('DAY/MONTH/YEAR'));
+  assert.ok('staNextDay' in TOOL.input_schema.properties.rows.items.properties);
+});

@@ -16,6 +16,8 @@ export interface RosterRow {
   rpt?: HHMM;
   std?: HHMM;
   sta?: HHMM;
+  /** The arrival is on the day after `date` (Scoot marks these with a small 1). */
+  staNextDay?: boolean;
   /** Pink highlighted days in the airline's calendar view are training. */
   highlight?: 'pink';
   /** Aircraft type and acting rank can be in a sample file, but are never stored or sent on. */
@@ -112,8 +114,9 @@ export function rowsToDuties(rows: RosterRow[]): NewDuty[] {
       reportTime: isFlight ? time(row.rpt) : timed ? (stated?.start ?? time(row.rpt ?? row.std)) : null,
       departTime: isFlight ? time(row.std) : null,
       arriveTime: isFlight || timed ? (stated?.end ?? time(row.sta)) : null,
-      // A flight that takes off in the day and lands in the early hours lands the next day (2300 to 0020).
-      arriveDate: isFlight && landsAfterMidnight(time(row.std), time(row.sta)) ? addDays(row.date, 1) : null,
+      // A flight that takes off in the day and lands in the early hours lands the next day (2300 to 0020),
+    // and so does one the roster itself marks as next-day (Scoot's 2340 to 0645).
+      arriveDate: isFlight && (row.staNextDay === true || landsAfterMidnight(time(row.std), time(row.sta))) ? addDays(row.date, 1) : null,
       note: null,
       source: 'import',
       needsReview: !known,

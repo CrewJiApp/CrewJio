@@ -1,7 +1,7 @@
 {
  "meta": {
   "source": "CM_ROSTER_CODES_24JUN21.pdf",
-  "count": 1086,
+  "count": 1089,
   "categories": [
    "busy",
    "flight",
@@ -7622,6 +7622,27 @@
    "category": "busy",
    "friendsSee": "Busy",
    "blocksMatching": true,
+   "swappable": false
+  },
+  "DS24": {
+   "description": "CABIN CREW STANDBY AT PLANNED 24 HRS 0000-2359H",
+   "category": "standby",
+   "friendsSee": "Standby",
+   "blocksMatching": true,
+   "swappable": true
+  },
+  "OOFF": {
+   "description": "OVERSEA OFF",
+   "category": "layover",
+   "friendsSee": "Away (layover)",
+   "blocksMatching": true,
+   "swappable": false
+  },
+  "OFFU": {
+   "description": "24 HOURS NON-ANR OFF DAY",
+   "category": "off",
+   "friendsSee": "Off",
+   "blocksMatching": false,
    "swappable": false
   }
  }

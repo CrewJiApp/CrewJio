@@ -13,6 +13,13 @@ Rules:
 - "duty" is the Duty column exactly as printed, in capitals (for example FLY, STBY, OFFD, ATDO, LO, NTSV, AALV). A flying row has duty FLY with its flight number and sector on the same row.
 - "flight" is the flight number (like SQ 322), "sector" is the route (SIN-SFO) or the single airport for a layover or standby (SFO). "rpt", "std" and "sta" are the Rpt, STD and STA times as 24-hour HHMM with no colon (2105). Leave a field out when it is not printed.
 - A flight that lands the next day shows its STA on the next row's date. Copy rows as printed; do not move times between rows.
+- SCOOT "Personal Crew Schedule Report" (a PDF table: Date, Duties, Details, Report times, Actual times/Delays, Debrief times, Indicators, Crew). Dates are DAY/MONTH/YEAR (04/01/2027 is 4 January 2027). Read it like this:
+  - "Duties" holds the flight number printed alone (894, 740): return it as printed, for example "894". Aircraft in square brackets ([789], [32Q]) are not returned.
+  - "Details" holds the sector (SIN - NRT). A day with two flights has two numbers and two sectors in one row: return ONE ROW PER FLIGHT, each with duty FLY, its own flight number and sector, and the same date.
+  - "Report times" is the report time of the first flight only. "Actual times/Delays" holds one "departure - arrival" pair per flight, in order: those are std and sta. Leave rpt out on the second flight.
+  - A small raised 1 (¹) after an arrival time means it lands the next day: set staNextDay to true on that flight's row and keep its sta as printed. Do not add a row for the next day.
+  - Off and standby days print a code in "Duties" (OFF, OFFU, OOFF, DS24) with no flight: return duty as that code, one row per day. For OOFF (oversea off) set sector to the airport the crew is staying at, which is where the previous flight landed. DS24 is a 24-hour standby at base and has no times.
+  - Ignore everything else: the Crew column (names, staff numbers, ranks), Indicators, debrief times, Memos, Expiry Dates, the code descriptions and the statistics tables.
 - In the calendar view, return one row per day that shows something. A day with a flight number gets duty FLY with that flight and any visible times. A day with a code shows that code. Skip empty days.
 - Days highlighted pink in the calendar view are training: set "highlight" to "pink" on that row. If no code is printed on such a day, set "duty" to an empty string.
 - Never return anything else from the screen: no staff numbers, crew IDs, names, aircraft registrations, aircraft types or acting ranks. Do not return the A/C or Acting Rank columns.
@@ -40,6 +47,7 @@ export const TOOL = {
             rpt: { type: 'string', description: 'Report time, HHMM' },
             std: { type: 'string', description: 'Departure time, HHMM' },
             sta: { type: 'string', description: 'Arrival time, HHMM' },
+            staNextDay: { type: 'boolean', description: 'True when the arrival is the day after this row (Scoot marks it with a raised 1)' },
             highlight: { type: 'string', enum: ['pink'], description: 'Pink highlighted calendar day (training)' },
           },
           required: ['date', 'duty'],
