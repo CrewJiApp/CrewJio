@@ -1,7 +1,8 @@
 // Month calendar for My Roster (mockups 10, 11): one tappable cell per day with a short code.
-import { dayBadge, monthGrid, type DayTone, type Holiday, type IsoDate, type NewDuty, type Role } from '@crewjio/shared';
+import { colourKey, dayBadge, monthGrid, type ColourKey, type DayTone, type Holiday, type IsoDate, type NewDuty, type Role } from '@crewjio/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { cellStyle, useCalendarColours } from '@/lib/calendar-colours';
 import { colors, fonts, radius } from '@/theme';
 
 export const TONE_STYLE: Record<DayTone, { bg: string; fg: string; border: string }> = {
@@ -35,6 +36,7 @@ export function RosterCalendar({
   onPressDay: (date: IsoDate) => void;
 }) {
   const weeks = monthGrid(year, month);
+  const { picks } = useCalendarColours();
   return (
     <View style={styles.wrap}>
       <View style={styles.row} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
@@ -49,7 +51,8 @@ export function RosterCalendar({
           {week.map((date, i) => {
             if (!date) return <View key={i} style={styles.cell} />;
             const badge = dayBadge(date, duties, holidays);
-            const tone = TONE_STYLE[badge.tone];
+            const key = colourKey(badge);
+            const tone = key ? cellStyle(key, picks) : TONE_STYLE.empty;
             const isToday = date === today;
             return (
               <Pressable
@@ -75,30 +78,38 @@ export function RosterCalendar({
   );
 }
 
+const LEGEND_WORDS: Record<ColourKey, string> = {
+  flight: 'Flight',
+  training: 'Training',
+  standby: 'Standby',
+  annual_leave: 'AL',
+  holiday: 'Holiday',
+  reservist: 'Reservist',
+  busy: 'Busy',
+  off: 'Off',
+};
+
 export function Legend({ role }: { role: Role }) {
-  const items: [DayTone, string][] =
+  const { picks } = useCalendarColours();
+  const items: [ColourKey, string][] =
     role === 'partner'
       ? [
           ['busy', 'Working / busy'],
-          ['leave', 'Holiday'],
+          ['holiday', 'Holiday'],
           ['off', 'Free'],
         ]
-      : [
-          ['flight', 'Flight'],
-          ['training', role === 'pilot' ? 'Sim / ground' : 'Training'],
-          ['standby', role === 'pilot' ? 'Reserve' : 'Standby'],
-          ['leave', 'Leave'],
-          ['busy', 'Busy'],
-          ['off', 'Off'],
-        ];
+      : (Object.keys(LEGEND_WORDS) as ColourKey[]).map((k) => [k, role === 'pilot' && k === 'training' ? 'Sim / ground' : role === 'pilot' && k === 'standby' ? 'Reserve' : LEGEND_WORDS[k]]);
   return (
     <View style={styles.legend}>
-      {items.map(([tone, label]) => (
-        <View key={tone} style={styles.legendItem}>
-          <View style={[styles.swatch, { backgroundColor: TONE_STYLE[tone].bg, borderColor: TONE_STYLE[tone].border }]} />
-          <Text style={styles.legendText}>{label}</Text>
-        </View>
-      ))}
+      {items.map(([key, label]) => {
+        const look = cellStyle(key, picks);
+        return (
+          <View key={key} style={styles.legendItem}>
+            <View style={[styles.swatch, { backgroundColor: look.bg, borderColor: look.border }]} />
+            <Text style={styles.legendText}>{label}</Text>
+          </View>
+        );
+      })}
     </View>
   );
 }

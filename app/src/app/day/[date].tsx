@@ -1,5 +1,5 @@
 // One day of the roster: what's on, delete an entry, or add another duty on this date.
-import { HOLIDAY_LABELS, addDays, displayTime, isIsoDate, longDate, shortDate, type Duty, type Holiday } from '@crewjio/shared';
+import { HOLIDAY_LABELS, addDays, displayTime, isIsoDate, longDate, shortDate, type ColourKey, type Duty, type Holiday } from '@crewjio/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -9,6 +9,7 @@ import { TrashIcon } from '@/components/icons';
 import { TONE_STYLE } from '@/components/roster-calendar';
 import { Button } from '@/components/ui';
 import { backend } from '@/lib/backend';
+import { cellStyle, useCalendarColours } from '@/lib/calendar-colours';
 import { useRoster } from '@/state/roster';
 import { colors, fonts, radius, space, touch, type } from '@/theme';
 
@@ -22,7 +23,7 @@ const KIND_TITLE: Record<string, string> = {
   off: 'Day off',
 };
 
-function describe(d: Duty): { title: string; detail: string | null; mono: boolean; tone: keyof typeof TONE_STYLE } {
+function describe(d: Duty): { title: string; detail: string | null; mono: boolean; tone: keyof typeof TONE_STYLE; colour?: ColourKey } {
   if (d.kind === 'flight') {
     const [from, to] = (d.sector ?? '').split('-');
     const parts = [
@@ -37,7 +38,7 @@ function describe(d: Duty): { title: string; detail: string | null; mono: boolea
   if (d.kind === 'layover') return { title: `${coded}Layover · ${d.sector ?? ''}`, detail: 'Away', mono: false, tone: 'flight' };
   const hours = d.reportTime && d.arriveTime ? `${displayTime(d.reportTime)} to ${displayTime(d.arriveTime)}` : d.reportTime ? `From ${displayTime(d.reportTime)}` : null;
   if (d.category === 'leave' || d.category === 'national_service') {
-    return { title: `${coded}${d.category === 'leave' ? 'Leave' : 'Reservist'}`, detail: 'Groups see Away', mono: false, tone: 'leave' };
+    return { title: `${coded}${d.category === 'leave' ? 'Leave' : 'Reservist'}`, detail: 'Groups see Away', mono: false, tone: 'leave', colour: d.category === 'leave' ? 'annual_leave' : 'reservist' };
   }
   if (d.kind === 'other') {
     const label = d.category === 'private' ? 'Private' : d.friendsLabel;
@@ -101,6 +102,7 @@ export default function DayScreen() {
           <Row
             key={h.id}
             tone="leave"
+            colour={h.kind === 'holiday' ? 'holiday' : h.kind === 'reservist' ? 'reservist' : h.kind === 'busy_personal' ? 'busy' : 'annual_leave'}
             title={HOLIDAY_LABELS[h.kind]}
             detail={[leaveRange(h), h.note].filter(Boolean).join(' · ')}
             busy={busy === h.id}
@@ -126,6 +128,7 @@ export default function DayScreen() {
             <Row
               key={d.id}
               tone={info.tone}
+              colour={info.colour}
               title={info.title}
               detail={info.detail}
               mono={info.mono}
@@ -143,6 +146,7 @@ export default function DayScreen() {
 
 function Row({
   tone,
+  colour,
   title,
   detail,
   mono,
@@ -150,6 +154,8 @@ function Row({
   onDelete,
 }: {
   tone: keyof typeof TONE_STYLE;
+  /** Which of the person's own calendar colours this row uses; leave rows say which kind. */
+  colour?: ColourKey;
   title: string;
   detail: string | null;
   mono?: boolean;
@@ -157,9 +163,12 @@ function Row({
   /** Left out for a flight that landed today: delete it from the day it left. */
   onDelete?: () => void;
 }) {
+  const { picks } = useCalendarColours();
+  const key: ColourKey | null = colour ?? (tone === 'leave' ? 'annual_leave' : tone === 'empty' ? null : tone);
+  const stripe = key ? cellStyle(key, picks).border : TONE_STYLE[tone].border;
   return (
     <View style={styles.row}>
-      <View style={[styles.stripe, { backgroundColor: TONE_STYLE[tone].border }]} />
+      <View style={[styles.stripe, { backgroundColor: stripe }]} />
       <View style={styles.flex}>
         <Text style={mono ? styles.mono : type.bodyStrong}>{title}</Text>
         {detail ? <Text style={type.small}>{detail}</Text> : null}

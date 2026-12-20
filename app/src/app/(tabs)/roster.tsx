@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CameraIcon, CaretLeftIcon, CaretRightIcon, UsersIcon } from '@/components/icons';
+import { CalendarColourPicker } from '@/components/calendar-colour-picker';
 import { Legend, RosterCalendar } from '@/components/roster-calendar';
 import { Button } from '@/components/ui';
 import { useAuth } from '@/state/auth';
@@ -26,6 +27,7 @@ const TAG_STYLE: Record<string, { bg: string; fg: string }> = {
 export default function RosterScreen() {
   const { profile } = useAuth();
   const today = todayInSingapore();
+  const [picking, setPicking] = useState(false);
   const [ym, setYm] = useState(() => ({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) }));
   const range = useMemo(() => rosterRange(ym.year, ym.month, today), [ym, today]);
   const { duties, holidays, loading, error, reload } = useRoster(range.from, range.to);
@@ -95,6 +97,15 @@ export default function RosterScreen() {
 
         <RosterCalendar year={ym.year} month={ym.month} today={today} duties={duties} holidays={holidays} onPressDay={openDay} />
         <Legend role={role} />
+        <Pressable
+          onPress={() => setPicking((v) => !v)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: picking }}
+          accessibilityLabel="Calendar colours"
+          style={({ pressed }) => [styles.coloursBtn, pressed && { opacity: 0.7 }]}>
+          <Text style={[type.small, { color: colors.amber }]}>{picking ? 'Done' : 'Calendar colours'}</Text>
+        </Pressable>
+        {picking ? <CalendarColourPicker role={role} /> : null}
 
         {error ? (
           <View style={styles.errorCard}>
@@ -140,6 +151,7 @@ function IconButton({ label, onPress, children }: { label: string; onPress: () =
 }
 
 const styles = StyleSheet.create({
+  coloursBtn: { minHeight: touch, justifyContent: 'center', alignSelf: 'flex-start' },
   screen: { flex: 1, backgroundColor: colors.night },
   body: { paddingHorizontal: 20, paddingTop: space.xl, paddingBottom: space.xxl, gap: space.lg },
   flex: { flex: 1 },

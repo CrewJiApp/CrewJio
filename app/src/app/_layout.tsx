@@ -12,6 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useReducedMotion } from 'react-native-reanimated';
 
+import { LaunchScreen } from '@/components/launch-screen';
 import { AuthProvider } from '@/state/auth';
 import { OnboardingProvider } from '@/state/onboarding';
 import { colors } from '@/theme';
@@ -45,6 +46,7 @@ export default function RootLayout() {
     <ThemeProvider value={navTheme}>
       <AuthProvider>
         <OnboardingProvider>
+          <LaunchScreen>
           <StatusBar style="light" />
           <Stack
             screenOptions={{
@@ -74,6 +76,7 @@ export default function RootLayout() {
             <Stack.Screen name="world-clock" />
             <Stack.Screen name="rest-timer" />
           </Stack>
+          </LaunchScreen>
         </OnboardingProvider>
       </AuthProvider>
     </ThemeProvider>

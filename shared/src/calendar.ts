@@ -142,3 +142,27 @@ export function nextDuty(today: IsoDate, duties: NewDuty[], holidays: HolidayLik
   const free = next.arriveTime && next.arriveTime <= '1800' && !next.arriveDate ? 'free after' : null;
   return { date: next.date, tag, title: next.note && next.kind !== 'standby' && next.kind !== 'reserve' ? next.note : title, detail: [when, hours, free].filter(Boolean).join(' · '), mono: false };
 }
+
+/**
+ * The kinds of day a person can give their own calendar colour to. Finer than `DayTone`:
+ * annual leave, holiday and reservist share the leave tone but can each get a colour.
+ */
+export type ColourKey = 'flight' | 'training' | 'standby' | 'annual_leave' | 'holiday' | 'reservist' | 'busy' | 'off';
+
+export const COLOUR_KEYS: ColourKey[] = ['flight', 'training', 'standby', 'annual_leave', 'holiday', 'reservist', 'busy', 'off'];
+
+/** Which colour a day cell uses. A day with nothing added has no colour of its own. */
+export function colourKey(badge: DayBadge): ColourKey | null {
+  switch (badge.tone) {
+    case 'flight':
+    case 'training':
+    case 'standby':
+    case 'busy':
+    case 'off':
+      return badge.tone;
+    case 'leave':
+      return badge.code === 'HOL' ? 'holiday' : badge.code === 'NS' ? 'reservist' : badge.code === 'BUSY' ? 'busy' : 'annual_leave';
+    default:
+      return null;
+  }
+}

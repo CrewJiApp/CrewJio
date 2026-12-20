@@ -24,3 +24,4 @@ export { GlobeIcon } from 'phosphor-react-native/src/icons/Globe';
 export { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass';
 export { TimerIcon } from 'phosphor-react-native/src/icons/Timer';
 export { XIcon } from 'phosphor-react-native/src/icons/X';
+export { AirplaneIcon } from 'phosphor-react-native/src/icons/Airplane';

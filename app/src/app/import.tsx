@@ -2,6 +2,7 @@
 // check what was found before anything is saved. Codes that are not in the airline code list are
 // flagged "needs a look" and are never guessed. Screenshots are not stored anywhere.
 import {
+  colourKey,
   dayBadge,
   finalDuties,
   hasUnresolved,
@@ -21,6 +22,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CameraIcon, FilePdfIcon, LockSimpleIcon, TrashIcon, WarningCircleIcon } from '@/components/icons';
 import { TONE_STYLE } from '@/components/roster-calendar';
+import { cellStyle, useCalendarColours } from '@/lib/calendar-colours';
 import { SheetHeader } from '@/components/sheets';
 import { Button, InfoNote } from '@/components/ui';
 import { backend } from '@/lib/backend';
@@ -53,6 +55,7 @@ function askReplace(count: number): Promise<boolean> {
 }
 
 export default function ImportRoster() {
+  const { picks: colourPicks } = useCalendarColours();
   const { user } = useAuth();
   const [phase, setPhase] = useState<Phase>('pick');
   const [images, setImages] = useState<Picked[]>([]);
@@ -260,7 +263,9 @@ export default function ImportRoster() {
               }
               const flagged = d.needsReview;
               const ok = confirmed.has(i);
-              const tone = TONE_STYLE[dayBadge(d.date, [d], []).tone];
+              const badge = dayBadge(d.date, [d], []);
+              const key = colourKey(badge);
+              const tone = key ? cellStyle(key, colourPicks) : TONE_STYLE[badge.tone];
               return (
                 <View key={i} style={[styles.row, flagged && !ok && styles.rowFlagged]}>
                   <View style={[styles.stripe, { backgroundColor: flagged && !ok ? colors.amber : tone.border }]} />
