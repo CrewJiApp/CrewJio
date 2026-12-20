@@ -4,11 +4,11 @@ import { ArrowLeftIcon, DeviceMobileIcon, LockSimpleIcon } from "@phosphor-icons
 import { CtaLink } from "@/components/CtaLink";
 import { Footer } from "@/components/Footer";
 import { PhoneShot } from "@/components/PhoneShot";
-import { CONTACT_EMAIL, TESTFLIGHT_APP_URL, TESTFLIGHT_URL } from "@/lib/site";
+import { APP_STORE_URL, CONTACT_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Join the iPhone beta · CrewJio",
-  description: "How to install the CrewJio beta on your iPhone with TestFlight, and how to get started: add your roster, make a group, connect your partner.",
+  title: "Get started · CrewJio",
+  description: "CrewJio is on the App Store. How to install it on your iPhone and get started: add your roster, make a group, connect your partner.",
 };
 
 const link = "text-cloud underline decoration-white/30 underline-offset-4";
@@ -25,72 +25,20 @@ const b = (text: string) => <strong className="text-cloud">{text}</strong>;
 
 const STEPS: Step[] = [
   {
-    title: "Install TestFlight",
-    body: (
-      <>
-        TestFlight is Apple&apos;s free app for trying apps before they are in the App Store. You only do this once. If you already
-        have it, skip to step 2.
-      </>
-    ),
+    title: "Download CrewJio",
+    body: <>CrewJio is free on the App Store. Do this on your iPhone.</>,
     taps: [
       <>Open the {b("App Store")} on your iPhone.</>,
       <>
-        Tap {b("Search")} at the bottom right and type {b("TestFlight")}. Or{" "}
-        <a href={TESTFLIGHT_APP_URL} className={link}>
+        Tap {b("Search")} at the bottom right and type {b("CrewJio")}. Or{" "}
+        <a href={APP_STORE_URL} className={link}>
           tap here to open it directly
         </a>
         .
       </>,
-      <>
-        Tap {b("Get")} next to TestFlight (the blue icon, by Apple), then confirm with Face ID, Touch ID or your Apple ID password.
-      </>,
-      <>
-        Tap {b("Open")}. If it asks you to sign in, use your Apple ID, then tap {b("Continue")} and accept the terms.
-      </>,
+      <>Tap {b("Get")}, then confirm with Face ID, Touch ID or your Apple ID password.</>,
+      <>Tap {b("Open")} when it finishes. CrewJio is now on your home screen.</>,
     ],
-  },
-  {
-    title: "Add CrewJio to TestFlight",
-    body: TESTFLIGHT_URL ? (
-      <>
-        The invite link is what adds CrewJio to your TestFlight. Do this on your iPhone, not on a computer.
-      </>
-    ) : (
-      <>
-        The invite arrives by email, from TestFlight or from us. We email it to you as soon as the beta link opens. Open the email on your
-        iPhone and follow these taps.
-      </>
-    ),
-    taps: TESTFLIGHT_URL
-      ? [
-          <>
-            Tap {b("Open the TestFlight invite")} at the top of this page. If it opens inside another app, copy the link into Safari
-            instead.
-          </>,
-          <>
-            Safari asks if you want to open this in TestFlight. Tap {b("Open")}.
-          </>,
-          <>
-            TestFlight shows a page for CrewJio. Tap {b("Accept")}, or {b("Start Testing")} if it shows that instead.
-          </>,
-          <>
-            Tap {b("Install")} and wait for the download. Tap {b("Open")} when it finishes. CrewJio is now on your home screen, with a small
-            orange dot next to its name. The dot means it is a beta app.
-          </>,
-        ]
-      : [
-          <>Open the invite email on your iPhone.</>,
-          <>
-            Tap {b("View in TestFlight")} (or {b("Start Testing")}). When Safari asks to open TestFlight, tap {b("Open")}.
-          </>,
-          <>
-            TestFlight shows a page for CrewJio. Tap {b("Accept")}, then {b("Install")}.
-          </>,
-          <>
-            Tap {b("Open")} when it finishes. CrewJio is now on your home screen, with a small orange dot next to its name. The dot means it
-            is a beta app.
-          </>,
-        ],
   },
   {
     title: "Sign in",
@@ -156,28 +104,24 @@ const STEPS: Step[] = [
 
 const TROUBLE = [
   {
-    q: "TestFlight says the beta is full or not available",
-    a: "The beta has a limited number of places. Join the waitlist on our home page and we will email you when more open, or ask the person who invited you to send a fresh link.",
+    q: "I can't find CrewJio in the App Store",
+    a: "Open the link on your iPhone, not on a computer, or search for CrewJio in the App Store. CrewJio is not offered in mainland China. If you still cannot find it, email us.",
   },
   {
-    q: "I opened the link but nothing happened",
-    a: "Open the link on your iPhone, not on a computer, and install the TestFlight app first. If the link opened in another app, copy it into Safari.",
+    q: "I tried the beta on TestFlight",
+    a: "The App Store version is the same app. Install it from the App Store and sign in the same way you did in the beta. You can then delete the TestFlight version.",
   },
   {
     q: "The sign-in code did not arrive",
     a: "Check your spam folder, wait a minute, then ask for a new code. Only the newest code works. Apple and Google sign-in need no code.",
   },
   {
-    q: "TestFlight says the build has expired",
-    a: "Beta builds last 90 days. Open TestFlight and tap Update next to CrewJio. If there is no update yet, email us and we will send a new one.",
-  },
-  {
-    q: "TestFlight says my iPhone is not compatible",
-    a: "CrewJio needs iOS 16.4 or later. Open Settings, then General, then Software Update to see if your iPhone can update. Older iPhones that cannot reach 16.4 cannot run the beta yet.",
+    q: "The App Store says my iPhone is not compatible",
+    a: "CrewJio needs iOS 16.4 or later. Open Settings, then General, then Software Update to see if your iPhone can update. Older iPhones that cannot reach 16.4 cannot run CrewJio yet.",
   },
   {
     q: "I use Android",
-    a: "Android is not ready yet. Join the waitlist on our home page and we will email you when it is.",
+    a: `Android is not ready yet. Email ${CONTACT_EMAIL} and we will let you know when it is.`,
   },
 ];
 
@@ -194,39 +138,24 @@ export default function BetaPage() {
         </Link>
 
         <p className="mb-4 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-amber sm:text-[13px] sm:tracking-[0.32em]">
-          iPhone beta
+          Now on the App Store
         </p>
         <h1 className="mb-5 max-w-[18ch] text-4xl font-bold leading-[1.05] tracking-[-0.03em] text-balance md:text-6xl">
-          Join the CrewJio beta
+          Get CrewJio on your iPhone
         </h1>
         <p className="mb-10 max-w-[44ch] text-lg leading-relaxed text-muted">
-          CrewJio is in a small beta for Singapore cabin crew, pilots and their partners, on iPhone. It takes about five minutes to
+          CrewJio is free on the App Store, for Singapore cabin crew, pilots and their partners. It takes about five minutes to
           install and set up.
         </p>
 
-        {TESTFLIGHT_URL ? (
-          <div className="mb-16 flex flex-col gap-4">
-            <div>
-              <CtaLink href={TESTFLIGHT_URL} icon="out">
-                Open the TestFlight invite
-              </CtaLink>
-            </div>
-            <p className="max-w-[48ch] text-sm leading-relaxed text-faint">
-              Open this on your iPhone. If you don&apos;t have TestFlight yet, install it first (step 1 below).
-            </p>
+        <div className="mb-16 flex flex-col gap-4">
+          <div>
+            <CtaLink href={APP_STORE_URL} icon="out">
+              Download on the App Store
+            </CtaLink>
           </div>
-        ) : (
-          <div className="mb-16 flex flex-col gap-4 rounded-3xl bg-card p-6 ring-1 ring-white/[0.08] md:p-8">
-            <h2 className="text-xl font-semibold tracking-tight">The invite link opens soon</h2>
-            <p className="max-w-[52ch] leading-relaxed text-muted">
-              We are finishing Apple&apos;s beta check. Join the list and we&apos;ll email you the invite as soon as it is ready. The
-              steps below show what to expect.
-            </p>
-            <div>
-              <CtaLink href="/#waitlist">Join the list</CtaLink>
-            </div>
-          </div>
-        )}
+          <p className="max-w-[48ch] text-sm leading-relaxed text-faint">Open this on your iPhone. CrewJio is free.</p>
+        </div>
 
         <section aria-labelledby="need" className="mb-16 grid gap-4 md:grid-cols-2">
           <h2 id="need" className="sr-only">

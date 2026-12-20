@@ -1,6 +1,9 @@
 /** Public site URL. Safe for the browser. Set NEXT_PUBLIC_SITE_URL for previews. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://crewjio.com").replace(/\/$/, "");
 
+/** CrewJio on the App Store (App Store Connect app id 6831193444). */
+export const APP_STORE_URL = "https://apps.apple.com/app/id6831193444";
+
 /**
  * The public TestFlight invite for the iPhone beta, from App Store Connect > TestFlight > the
  * external group > Public Link. Set NEXT_PUBLIC_TESTFLIGHT_URL in Vercel, then redeploy. Until it

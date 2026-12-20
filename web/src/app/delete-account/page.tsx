@@ -49,6 +49,7 @@ export default function DeleteAccountPage() {
 
       <section>
         <h2>Waitlist emails</h2>
+        <p>The waitlist is closed now that CrewJio is on the App Store. If you joined it earlier:</p>
         <p>
           To stop waitlist emails, use the unsubscribe link at the bottom of any of them. To have your waitlist details deleted
           as well, email us.

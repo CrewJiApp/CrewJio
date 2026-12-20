@@ -10,7 +10,8 @@ import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import { PhoneShot } from "@/components/PhoneShot";
 import { Reveal } from "@/components/Reveal";
-import { WaitlistForm } from "@/components/WaitlistForm";
+import { CtaLink } from "@/components/CtaLink";
+import { APP_STORE_URL, CONTACT_EMAIL } from "@/lib/site";
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
@@ -64,7 +65,7 @@ const FAQ = [
   },
   {
     q: "When can I start using it?",
-    a: "The iPhone beta runs through Apple's TestFlight, and the beta guide shows you how to join, step by step. Android is next: join the waitlist and we'll email you when it is ready.",
+    a: "Right now. CrewJio is free on the App Store for iPhone, and the getting-started guide shows you how to set it up, step by step. Android is next: email hello@crewjio.com and we'll tell you when it is ready.",
   },
 ];
 
@@ -209,20 +210,35 @@ export default function Home() {
           </Reveal>
         </section>
 
-        {/* Waitlist */}
-        <section id="waitlist" className="mx-auto max-w-[1200px] px-4 py-24 md:px-8 md:py-36">
+        {/* Download */}
+        <section id="download" className="mx-auto max-w-[1200px] px-4 py-24 md:px-8 md:py-36">
           <Reveal>
             <Bezel radius="2.5rem">
-              <div className="grid gap-12 bg-[radial-gradient(40rem_24rem_at_0%_0%,rgb(245_182_66/0.08),transparent_70%)] p-6 py-10 md:p-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16 lg:p-16">
+              <div className="grid gap-10 bg-[radial-gradient(40rem_24rem_at_0%_0%,rgb(245_182_66/0.08),transparent_70%)] p-6 py-10 md:p-12 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:gap-16 lg:p-16">
                 <div className="flex flex-col gap-5">
-                  <Eyebrow>Waitlist</Eyebrow>
-                  <h2 className="text-4xl font-bold leading-[1.05] tracking-[-0.03em] md:text-5xl">Android and future invites</h2>
-                  <p className="max-w-[36ch] text-lg leading-relaxed text-muted">
-                    On iPhone? <a href="/beta" className="text-cloud underline decoration-white/30 underline-offset-4">Join the beta now</a>.
-                    On Android, or want a heads-up when more spots open? Join the list and we&apos;ll email you.
+                  <Eyebrow>Now on the App Store</Eyebrow>
+                  <h2 className="text-4xl font-bold leading-[1.05] tracking-[-0.03em] md:text-5xl">Get CrewJio on your iPhone</h2>
+                  <p className="max-w-[44ch] text-lg leading-relaxed text-muted">
+                    Free for Singapore cabin crew, pilots and the people who wait at home. Add your roster, jio your crew, find the day.
+                    New here? The{" "}
+                    <a href="/beta" className="text-cloud underline decoration-white/30 underline-offset-4">
+                      getting-started guide
+                    </a>{" "}
+                    takes you through it.
                   </p>
                 </div>
-                <WaitlistForm />
+                <div className="flex flex-col items-start gap-4">
+                  <CtaLink href={APP_STORE_URL} icon="out">
+                    Download on the App Store
+                  </CtaLink>
+                  <p className="max-w-[36ch] text-sm leading-relaxed text-faint">
+                    On Android? It is not ready yet. Email{" "}
+                    <a href={`mailto:${CONTACT_EMAIL}`} className="text-cloud underline decoration-white/30 underline-offset-4">
+                      {CONTACT_EMAIL}
+                    </a>{" "}
+                    and we&apos;ll tell you when it is.
+                  </p>
+                </div>
               </div>
             </Bezel>
           </Reveal>

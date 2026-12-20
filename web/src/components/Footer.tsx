@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react/ssr";
-import { CONTACT_EMAIL } from "@/lib/site";
+import { APP_STORE_URL, CONTACT_EMAIL } from "@/lib/site";
 
 export function Footer() {
   return (
@@ -27,7 +27,8 @@ export function Footer() {
             {CONTACT_EMAIL}
           </a>
           {[
-            ["/beta", "Join the beta"],
+            [APP_STORE_URL, "Get the app"],
+            ["/beta", "Getting started"],
             ["/privacy", "Privacy policy"],
             ["/terms", "Terms"],
             ["/support", "Support"],

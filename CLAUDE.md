@@ -114,6 +114,7 @@ Users can edit any imported flight after the fact: Delayed, AOG / stuck, Cancell
 - A later roster re-import replaces manual edits for those days, after asking the user.
 
 ## Waitlist (web/)
+- **Closed at launch (Dec 2026).** CrewJio is on the App Store, so the site no longer has a signup form: the home page ends with a Download section (`APP_STORE_URL` in `web/src/lib/site.ts`, `https://apps.apple.com/app/id6831193444`), the nav, hero and footer link to the App Store, and `/beta` is now the getting-started guide. `/api/waitlist` and `WaitlistForm` are removed; the `waitlist` table, the confirmation email, unsubscribe (`/api/unsubscribe`) and `scripts/import-tally.ts` stay, so existing sign-ups can still be emailed (never rows with `unsubscribed_at`) and can still unsubscribe.
 - Supabase table `waitlist`: first_name, email (unique, stored lowercase), instagram, role (cabin_crew | pilot | partner_or_friend), airline (SIA | Scoot | other), pain_point, wants_beta, consent_at, source (site | tally_import), confirmation_sent_at, unsubscribed_at, created_at. RLS on; inserts only via the server route with the service role key. Never email rows with unsubscribed_at set.
 - Confirmation email via Resend, from `CrewJio <hello@mail.crewjio.com>`, reply-to `hello@crewjio.com`. Built with React Email in the app's dark navy / amber style. Copy:
   - Subject: "You're on the CrewJio list ✈️"
