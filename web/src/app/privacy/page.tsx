@@ -91,13 +91,17 @@ export default function PrivacyPage() {
         <h2>How we use it</h2>
         <p>
           To run CrewJio: sign you in, show your roster, find days you and your people are free, and sign you up to and
-          email you about the waitlist or beta. We don&apos;t sell your data, we don&apos;t use it for advertising, and we
+          email you about the waitlist or beta (the waitlist is now closed; see below). We don&apos;t sell your data, we don&apos;t use it for advertising, and we
           don&apos;t track you across other apps or websites.
         </p>
       </section>
 
       <section>
-        <h2>What we collect on the waitlist and the website</h2>
+        <h2>What we collect on the website, and the closed waitlist</h2>
+        <p>
+          The waitlist is closed now that CrewJio is on the App Store, so we no longer collect these details. If you joined it
+          earlier, we hold what you gave us:
+        </p>
         <ul>
           <li>Your first name and email address</li>
           <li>Your Instagram handle, if you give it</li>
@@ -133,8 +137,7 @@ export default function PrivacyPage() {
           </a>
           . Deleting your account permanently removes your profile, roster, group memberships and partner connection straight
           away. A group you started stays with its other members. Copies in our providers&apos; routine backups are removed
-          as those backups roll over. Waitlist details are kept until you unsubscribe or ask us to delete them, or until the
-          waitlist is no longer needed after launch.
+          as those backups roll over. Waitlist details from before launch are kept until you unsubscribe or ask us to delete them.
         </p>
       </section>
 

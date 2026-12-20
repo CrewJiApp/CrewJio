@@ -4,6 +4,7 @@ import { AirplaneIcon } from "@phosphor-icons/react";
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CtaLink } from "@/components/CtaLink";
+import { APP_STORE_URL } from "@/lib/site";
 
 /**
  * Hero based on media/crewjio-tally-cover.png, drawn live so it fits any screen.
@@ -216,7 +217,7 @@ export function FlightHero() {
 
       <div className="relative flex max-w-[56rem] flex-col items-center gap-6 text-center [@media(min-aspect-ratio:11/10)]:mt-[12vh]">
         <p className="rise font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-amber sm:text-[13px] sm:tracking-[0.32em]">
-          iPhone beta · SG crew &amp; pilots
+          Now on the App Store · SG crew &amp; pilots
         </p>
         <h1
           id="hero-title"
@@ -229,8 +230,8 @@ export function FlightHero() {
           Share rosters with your crew friends and partner. No more group-chat date juggling.
         </p>
         <div className="rise" style={{ animationDelay: "240ms" }}>
-          <CtaLink href="/beta" icon="out">
-            Join the iPhone beta
+          <CtaLink href={APP_STORE_URL} icon="out">
+            Download on the App Store
           </CtaLink>
         </div>
       </div>
