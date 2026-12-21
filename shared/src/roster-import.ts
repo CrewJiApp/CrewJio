@@ -18,6 +18,8 @@ export interface RosterRow {
   sta?: HHMM;
   /** The arrival is on the day after `date` (Scoot marks these with a small 1). */
   staNextDay?: boolean;
+  /** The departure is on the day after `date`. */
+  stdNextDay?: boolean;
   /** Pink highlighted days in the airline's calendar view are training. */
   highlight?: 'pink';
   /** Aircraft type and acting rank can be in a sample file, but are never stored or sent on. */
@@ -103,8 +105,12 @@ export function rowsToDuties(rows: RosterRow[]): NewDuty[] {
     // row only shows a placeholder time for it.
     const stated =
       timed && known && (category === 'training' || (!row.rpt && !row.std && !row.sta)) ? hoursInDescription(known.description) : null;
+    // A second flight that takes off after midnight (Scoot: TPE to NRT at 0645 on the next day) is on
+    // the next day's roster. The first flight keeps the report day, so it lands on the day after.
+    const nextDayFlight = isFlight && row.stdNextDay === true && !row.rpt;
+    const date = nextDayFlight ? addDays(row.date, 1) : row.date;
     out.push({
-      date: row.date,
+      date,
       kind: CATEGORY_KIND[category],
       category,
       code,
@@ -116,7 +122,7 @@ export function rowsToDuties(rows: RosterRow[]): NewDuty[] {
       arriveTime: isFlight || timed ? (stated?.end ?? time(row.sta)) : null,
       // A flight that takes off in the day and lands in the early hours lands the next day (2300 to 0020),
     // and so does one the roster itself marks as next-day (Scoot's 2340 to 0645).
-      arriveDate: isFlight && (row.staNextDay === true || landsAfterMidnight(time(row.std), time(row.sta))) ? addDays(row.date, 1) : null,
+      arriveDate: isFlight && ((row.staNextDay === true && !nextDayFlight) || landsAfterMidnight(time(row.std), time(row.sta))) ? addDays(date, 1) : null,
       note: null,
       source: 'import',
       needsReview: !known,

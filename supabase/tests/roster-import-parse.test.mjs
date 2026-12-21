@@ -133,3 +133,14 @@ test('Scoot roster rows: bare flight numbers become TR, next-day landings are ke
   assert.ok(SYSTEM_PROMPT.includes('SCOOT') && SYSTEM_PROMPT.includes('DAY/MONTH/YEAR'));
   assert.ok('staNextDay' in TOOL.input_schema.properties.rows.items.properties);
 });
+
+test('Scoot rows keep stdNextDay only on a real departure time, and the prompt knows the plus-one marker', () => {
+  const { rows } = sanitizeRows([
+    { date: '2026-06-15', duty: 'FLY', flight: '866', sector: 'TPE-NRT', std: '06:45', sta: '11:15', staNextDay: true, stdNextDay: true },
+    { date: '2026-06-15', duty: 'OFF', stdNextDay: true },
+  ]);
+  assert.deepEqual(rows[0], { date: '2026-06-15', duty: 'FLY', flight: 'TR 866', sector: 'TPE-NRT', std: '0645', sta: '1115', staNextDay: true, stdNextDay: true });
+  assert.equal('stdNextDay' in rows[1], false);
+  assert.ok(SYSTEM_PROMPT.includes('⁺¹') && SYSTEM_PROMPT.includes('stdNextDay'));
+  assert.ok('stdNextDay' in TOOL.input_schema.properties.rows.items.properties);
+});

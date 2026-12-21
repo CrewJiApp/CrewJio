@@ -14,6 +14,8 @@ export interface ParsedRow {
   sta?: string;
   /** The arrival is on the day after the row's date (Scoot marks these with a small 1). */
   staNextDay?: true;
+  /** The departure is on the day after the row's date (Scoot's second flight of a night trip). */
+  stdNextDay?: true;
   /** Pink highlighted days in the airline's calendar view are training. */
   highlight?: 'pink';
 }
@@ -96,6 +98,7 @@ export function sanitizeRows(raw: unknown): { rows: ParsedRow[]; dropped: number
     if (std) row.std = std;
     if (sta) row.sta = sta;
     if (sta && r.staNextDay === true) row.staNextDay = true;
+    if (std && r.stdNextDay === true) row.stdNextDay = true;
     if (highlight) row.highlight = highlight;
     // Screenshots overlap when a long list is split in several, so the same row can come twice.
     const key = JSON.stringify(row);

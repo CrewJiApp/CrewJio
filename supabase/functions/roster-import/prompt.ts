@@ -17,7 +17,7 @@ Rules:
   - "Duties" holds the flight number printed alone (894, 740): return it as printed, for example "894". Aircraft in square brackets ([789], [32Q]) are not returned.
   - "Details" holds the sector (SIN - NRT). A day with two flights has two numbers and two sectors in one row: return ONE ROW PER FLIGHT, each with duty FLY, its own flight number and sector, and the same date.
   - "Report times" is the report time of the first flight only. "Actual times/Delays" holds one "departure - arrival" pair per flight, in order: those are std and sta. Leave rpt out on the second flight.
-  - A small raised 1 (¹) after an arrival time means it lands the next day: set staNextDay to true on that flight's row and keep its sta as printed. Do not add a row for the next day.
+  - A small raised 1 (¹, or ⁺¹) after a time means that time is on the next day. After an arrival time: set staNextDay to true on that flight's row and keep its sta as printed. After a departure time (a night trip whose take-off is already after midnight): set stdNextDay to true as well, and keep std as printed. Do not add a row for the next day.
   - Off and standby days print a code in "Duties" (OFF, OFFU, OOFF, DS24) with no flight: return duty as that code, one row per day. For OOFF (oversea off) set sector to the airport the crew is staying at, which is where the previous flight landed. DS24 is a 24-hour standby at base and has no times.
   - Ignore everything else: the Crew column (names, staff numbers, ranks), Indicators, debrief times, Memos, Expiry Dates, the code descriptions and the statistics tables.
 - In the calendar view, return one row per day that shows something. A day with a flight number gets duty FLY with that flight and any visible times. A day with a code shows that code. Skip empty days.
@@ -48,6 +48,7 @@ export const TOOL = {
             std: { type: 'string', description: 'Departure time, HHMM' },
             sta: { type: 'string', description: 'Arrival time, HHMM' },
             staNextDay: { type: 'boolean', description: 'True when the arrival is the day after this row (Scoot marks it with a raised 1)' },
+            stdNextDay: { type: 'boolean', description: 'True when the departure is the day after this row (Scoot marks it with a raised 1)' },
             highlight: { type: 'string', enum: ['pink'], description: 'Pink highlighted calendar day (training)' },
           },
           required: ['date', 'duty'],

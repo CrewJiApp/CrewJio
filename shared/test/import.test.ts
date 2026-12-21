@@ -211,3 +211,55 @@ describe('a Scoot roster', () => {
     expect(JSON.stringify(dirty.rows)).not.toMatch(/3899|5874|Romien|Lee Chi Kei/);
   });
 });
+
+// A second Scoot report, June 2026: night trips where the take-off itself is after midnight (marked
+// next day), the same flight number on both legs, standby and the two off codes.
+const scootJune = [
+  { date: '2026-06-01', duty: 'OFF' },
+  { date: '2026-06-02', duty: 'OFFU' },
+  { date: '2026-06-03', duty: 'DS24' },
+  { date: '2026-06-04', duty: 'FLY', flight: '644', sector: 'SIN-HKT', rpt: '11:00', std: '12:10', sta: '13:15' },
+  { date: '2026-06-04', duty: 'FLY', flight: '645', sector: 'HKT-SIN', std: '14:15', sta: '17:25' },
+  { date: '2026-06-05', duty: 'FLY', flight: '766', sector: 'SIN-TRZ', rpt: '21:45', std: '22:55', sta: '00:30', staNextDay: true },
+  { date: '2026-06-05', duty: 'FLY', flight: '767', sector: 'TRZ-SIN', std: '01:30', sta: '08:35', staNextDay: true, stdNextDay: true },
+  { date: '2026-06-13', duty: 'FLY', flight: '186', sector: 'SIN-TAO', rpt: '00:00', std: '01:30', sta: '07:35' },
+  { date: '2026-06-15', duty: 'FLY', flight: '866', sector: 'SIN-TPE', rpt: '23:30', std: '01:00', sta: '05:45', staNextDay: true, stdNextDay: true },
+  { date: '2026-06-15', duty: 'FLY', flight: '866', sector: 'TPE-NRT', std: '06:45', sta: '11:15', staNextDay: true, stdNextDay: true },
+  { date: '2026-06-17', duty: 'FLY', flight: '867', sector: 'NRT-TPE', rpt: '11:30', std: '12:30', sta: '15:10' },
+  { date: '2026-06-17', duty: 'FLY', flight: '867', sector: 'TPE-SIN', std: '16:15', sta: '20:45' },
+  { date: '2026-06-21', duty: 'FLY', flight: '740', sector: 'SIN-CJB', rpt: '19:20', std: '20:30', sta: '22:20' },
+  { date: '2026-06-21', duty: 'FLY', flight: '741', sector: 'CJB-SIN', std: '23:20', sta: '06:35', staNextDay: true },
+  { date: '2026-06-27', duty: 'FLY', flight: '15', sector: 'SYD-SIN', rpt: '19:35', std: '20:35', sta: '03:05', staNextDay: true },
+  { date: '2026-06-30', duty: 'DS24' },
+];
+
+describe('a second Scoot roster (June 2026)', () => {
+  const { rows, dropped } = sanitizeRows(scootJune);
+  const duties = rowsToDuties(rows as RosterRow[]);
+  const leg = (flight: string, sector: string) => duties.find((d) => d.flightNumber === flight && d.sector === sector)!;
+
+  it('reads every row and needs no review', () => {
+    expect(dropped).toBe(0);
+    expect(duties).toHaveLength(scootJune.length);
+    expect(duties.some((d) => d.needsReview)).toBe(false);
+    expect(duties.filter((d) => d.category === 'standby').map((d) => d.date)).toEqual(['2026-06-03', '2026-06-30']);
+    expect(duties.filter((d) => d.category === 'off').map((d) => d.date)).toEqual(['2026-06-01', '2026-06-02']);
+  });
+
+  it('a night trip that takes off after midnight keeps the report day and lands the next day', () => {
+    expect(leg('TR 866', 'SIN-TPE')).toMatchObject({ date: '2026-06-15', reportTime: '2330', departTime: '0100', arriveTime: '0545', arriveDate: '2026-06-16' });
+  });
+
+  it('the second leg of a night trip sits on the day it really flies', () => {
+    expect(leg('TR 866', 'TPE-NRT')).toMatchObject({ date: '2026-06-16', departTime: '0645', arriveTime: '1115', arriveDate: null });
+    expect(leg('TR 767', 'TRZ-SIN')).toMatchObject({ date: '2026-06-06', departTime: '0130', arriveTime: '0835', arriveDate: null });
+  });
+
+  it('keeps ordinary landings and next-day landings straight', () => {
+    expect(leg('TR 766', 'SIN-TRZ')).toMatchObject({ date: '2026-06-05', arriveDate: '2026-06-06' });
+    expect(leg('TR 741', 'CJB-SIN')).toMatchObject({ date: '2026-06-21', arriveTime: '0635', arriveDate: '2026-06-22' });
+    expect(leg('TR 15', 'SYD-SIN')).toMatchObject({ date: '2026-06-27', arriveDate: '2026-06-28' });
+    expect(leg('TR 644', 'SIN-HKT').arriveDate).toBeNull();
+    expect(leg('TR 186', 'SIN-TAO')).toMatchObject({ date: '2026-06-13', reportTime: '0000', arriveDate: null });
+  });
+});
