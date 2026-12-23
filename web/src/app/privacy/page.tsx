@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 // Plain-language policy covering the waitlist, the website and the app. Have a lawyer review it
 // before launch, and update it whenever the app starts collecting something new.
-const UPDATED = "21 October 2026";
+const UPDATED = "23 December 2026";
 
 export default function PrivacyPage() {
   const mail = (
@@ -53,6 +53,13 @@ export default function PrivacyPage() {
             <strong className="text-cloud">Busy times from your phone calendar</strong> (only if you choose to copy
             it): the start and end times of when you are busy. We never read or store event names, places or who is
             invited.
+          </li>
+          <li>
+            <strong className="text-cloud">Alerts from your partner</strong> (only if you switch them on in the app): a
+            notification token for your phone, which is a random address with no name or number, so your partner&apos;s
+            alerts can reach you. We also keep a short log of when someone sets off an alert, with no message text, to
+            limit how many a person can send in a day. An alert says only the sender&apos;s first name and the kind of change,
+            never flights, places or times. Switching alerts off, signing out or deleting your account removes the token.
           </li>
           <li>
             <strong className="text-cloud">Roster screenshots</strong> (only if you use import): see below. We also keep a
@@ -121,7 +128,7 @@ export default function PrivacyPage() {
         <p>
           We use these providers, who process data only on our behalf and only as needed to run CrewJio: Supabase (database
           and sign-in, hosted in Singapore); Anthropic (reading roster screenshots, United States); Resend (emails); our SMS
-          provider (sign-in codes to mobile numbers); Apple and Google (if you sign in with them); and Vercel (this website).
+          provider (sign-in codes to mobile numbers); Expo (delivers alerts, only if you switch them on); Apple and Google (if you sign in with them, and for delivering alerts to your phone); and Vercel (this website).
           Some of them process data outside Singapore. We only use providers that protect personal data to a standard
           comparable to the PDPA.
         </p>
