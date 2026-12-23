@@ -219,7 +219,7 @@ test('partner invites: one code, accepted by the other person, one partner each'
   await fails(U.ana, 'select public.create_partner_invite()');
 
   const [{ create_partner_invite: code }] = await as(U.cai, 'select public.create_partner_invite()');
-  assert.match(code, /^[0-9A-F]{10}$/);
+  assert.match(code, /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
   // Only Cai can see her invite.
   assert.equal((await as(U.cai, 'select * from public.partner_invites')).length, 1);
   assert.deepEqual(await as(U.eve, 'select * from public.partner_invites'), []);
@@ -237,6 +237,17 @@ test('partner invites: one code, accepted by the other person, one partner each'
   // The code is used up, and Eve can now see Cai's profile.
   assert.deepEqual(await db.query('select * from public.partner_invites').then((r) => r.rows), []);
   assert.equal((await as(U.eve, 'select display_name from public.profiles where id = $1', [U.cai]))[0].display_name, 'cai');
+});
+
+test('partner invites: old 10-character codes still work, spaces and dashes are ignored', async () => {
+  // Eve and Cai are partners from the test above; free Eve so she can accept Ben's old-style code.
+  await db.query('delete from public.partners where $1 in (requester_id, addressee_id)', [U.eve]);
+  await db.query(`delete from public.partner_invites where owner_id = $1`, [U.ben]);
+  await db.query(`insert into public.partner_invites (code, owner_id) values ('A1B2C3D4E5', $1)`, [U.ben]);
+  await fails(U.eve, 'select public.accept_partner_invite($1)', ['A1B2C3D4E6']);
+  const [{ accept_partner_invite: owner }] = await as(U.eve, 'select public.accept_partner_invite($1)', [' a1b2-c3d4 e5 ']);
+  assert.equal(owner, U.ben);
+  await db.query('delete from public.partners where $1 in (requester_id, addressee_id)', [U.eve]);
 });
 
 test('partner invites expire', async () => {

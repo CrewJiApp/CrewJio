@@ -80,7 +80,7 @@ export default function PartnerConnect() {
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <Text style={[type.overline, styles.section]}>GOT A CODE FROM YOUR PARTNER?</Text>
-          <TextField label="Partner code" value={entered} onChangeText={setEntered} placeholder="A1B2C3D4E5" autoCapitalize="characters" mono maxLength={12} error={acceptError} />
+          <TextField label="Partner code" value={entered} onChangeText={setEntered} placeholder="K7M4PQ" autoCapitalize="characters" mono maxLength={12} error={acceptError} />
           <Button label={busy === 'accept' ? 'Connecting…' : 'Connect'} disabled={!!busy || entered.trim().length < 6} onPress={accept} />
 
           <InfoNote icon={<LockSimpleIcon size={20} color={colors.muted} />}>

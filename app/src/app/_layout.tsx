@@ -88,6 +88,7 @@ export default function RootLayout() {
             <Stack.Screen name="import" options={{ presentation: 'modal' }} />
             <Stack.Screen name="world-clock" />
             <Stack.Screen name="rest-timer" />
+            <Stack.Screen name="get-ready" />
           </Stack>
           </LaunchScreen>
         </OnboardingProvider>

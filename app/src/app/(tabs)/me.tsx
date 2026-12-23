@@ -144,6 +144,7 @@ export default function MeTab() {
         <View style={styles.card}>
           <LinkRow label="World clock" onPress={() => router.push('/world-clock')} />
           {profile.role !== 'partner' ? <LinkRow label="Rest timer" onPress={() => router.push('/rest-timer')} /> : null}
+          {profile.role !== 'partner' ? <LinkRow label="Get ready planner" onPress={() => router.push('/get-ready')} /> : null}
         </View>
 
         {notificationsSupported ? (

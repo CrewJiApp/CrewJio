@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayLines, placeName, placeOf, sectorPlaces, type PersonRoster } from '../src';
+import { dayBadge, dayLines, placeName, placeOf, sectorPlaces, sharedEntriesToRoster, type PersonRoster } from '../src';
 
 const duty = (over: Record<string, unknown>) =>
   ({ date: '2026-12-22', kind: 'flight', category: 'flight', friendsLabel: '', flightNumber: null, sector: null, reportTime: null, departTime: null, arriveTime: null, arriveDate: null, ...over }) as PersonRoster['duties'][number];
@@ -85,5 +85,22 @@ describe('place names in summaries', () => {
     expect(placeSummary('Both on layover in ZZZ', 'ZZZ')).toBe('Both on layover in ZZZ');
     expect(routePlaces('TR 869 · BKK → SIN')).toBe('Bangkok, Thailand to Singapore');
     expect(routePlaces('Training')).toBeNull();
+  });
+});
+
+describe('a partner reads the tag the other person chose', () => {
+  const entries = [
+    { day: '2026-12-10', status: 'away', kind: 'other', label: 'Gym class', sector: null, flightNumber: null, reportTime: '1800', departTime: null, arriveTime: '1900', arriveDate: null },
+    { day: '2026-12-11', status: 'away', kind: 'other', label: 'Dinner', sector: null, flightNumber: null, reportTime: null, departTime: null, arriveTime: null, arriveDate: null },
+    { day: '2026-12-12', status: 'away', kind: 'other', label: 'Working', sector: null, flightNumber: null, reportTime: '0900', departTime: null, arriveTime: '1800', arriveDate: null },
+  ] as never;
+  const roster = sharedEntriesToRoster('lee', entries);
+
+  it('shows the tag on the calendar cell and in words with hours', () => {
+    expect(dayBadge('2026-12-10', roster.duties, [])).toEqual({ tone: 'busy', code: 'GYMC' });
+    expect(dayBadge('2026-12-11', roster.duties, [])).toEqual({ tone: 'busy', code: 'DINN' });
+    expect(dayBadge('2026-12-12', roster.duties, [])).toEqual({ tone: 'busy', code: 'WORK' });
+    expect(dayLines('2026-12-10', roster)[0]).toMatchObject({ title: 'Gym class', times: '18:00 to 19:00' });
+    expect(dayLines('2026-12-11', roster)[0]).toMatchObject({ title: 'Dinner', times: 'All day' });
   });
 });

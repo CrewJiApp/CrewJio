@@ -35,6 +35,9 @@ export const LONG_HAUL_AIRPORTS: ReadonlySet<string> = new Set([
   'LHR', 'MAN', 'FRA', 'CDG', 'AMS', 'ZRH', 'MUC', 'MXP', 'FCO', 'BCN', 'IST', 'CPH',
 ]);
 
+/** Back or landed at base from this time on, the evening is gone too. */
+export const LATE_LANDING = '2000';
+
 const BLOCKING = new Set(['national_service', 'leave', 'private']);
 /** Starting before this the next morning (a report, a standby, training) rules out a late evening. */
 export const EARLY_START = '0700';
@@ -75,11 +78,14 @@ export function classifyPersonDays(roster: PersonRoster, start: IsoDate, end: Is
       const lastArr = arr[arr.length - 1];
       if (firstDep && lastArr && firstDep.reportTime) {
         const back = lastArr.arriveTime!;
-        return { date, status: back >= '2000' ? 'Busy' : 'Evening', note: `Turnaround, back ${back}` };
+        return { date, status: back >= LATE_LANDING ? 'Busy' : 'Evening', note: `Turnaround, back ${back}` };
       }
       if (lastArr) {
         const origin = from(lastArr.sector) ?? '';
         const t = lastArr.arriveTime!;
+        // Landing at night (the same cut-off as a turnaround getting back) leaves no part of the day free:
+        // she was on a plane all day, even when the flight left from a layover city (AKL to SIN 15:15 to 20:45).
+        if (t >= LATE_LANDING) return { date, status: 'Busy', note: `Lands ${t}` };
         return LONG_HAUL_AIRPORTS.has(origin) || t < '1200'
           ? { date, status: 'Tired', note: `Lands ${t} from ${origin}` }
           : { date, status: 'Evening', note: `Lands ${t}` };

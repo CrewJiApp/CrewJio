@@ -116,3 +116,35 @@ describe('the January 2027 roster', () => {
     expect(rankDays([jan], '2027-01-14', '2027-01-14', 'morning')[0]!.status).toBe('NoMatch');
   });
 });
+
+describe('landing at night (AKL to SIN 15:15 to 20:45 on 30 December)', () => {
+  // The day also has a layover row at AKL, because the trip started on the 28th.
+  const trip = buildFlightDuties({ date: '2026-12-28', to: 'AKL', flightNumber: 'SQ 285', departTime: '2330', arriveTime: '1000', arrivesNextDay: true, returnFlight: { flightNumber: 'SQ 286', date: '2026-12-30', departTime: '1515', arriveTime: '2045' } });
+  const vera: PersonRoster = { userId: 'vera', duties: [...trip, buildOffDuty('2026-12-31')], holidays: [] };
+  const free = (id: string): PersonRoster => ({ userId: id, duties: [buildOffDuty('2026-12-30')], holidays: [] });
+
+  it('is a busy day, not "free from evening"', () => {
+    const day = rankDays([free('a'), free('b'), vera], '2026-12-30', '2026-12-30')[0]!;
+    const v = day.people.find((p) => p.userId === 'vera');
+    expect(v).toMatchObject({ status: 'Busy', note: 'Lands 2045' });
+    expect(day.status).toBe('Almost');
+    expect(day.busyUserId).toBe('vera');
+  });
+
+  it('is not a match for the evening when two people ask for it', () => {
+    const day = rankDays([free('a'), vera], '2026-12-30', '2026-12-30', 'evening')[0]!;
+    expect(day.status).toBe('NoMatch');
+  });
+
+  it('a landing in the afternoon still leaves the evening free', () => {
+    const early = buildFlightDuties({ date: '2026-12-28', to: 'AKL', flightNumber: 'SQ 285', departTime: '2330', arriveTime: '1000', arrivesNextDay: true, returnFlight: { flightNumber: 'SQ 286', date: '2026-12-30', departTime: '0615', arriveTime: '1445' } });
+    const day = rankDays([free('a'), { userId: 'vera', duties: early, holidays: [] }], '2026-12-30', '2026-12-30')[0]!;
+    expect(day.status).toBe('Evening');
+    expect(day.people.find((p) => p.userId === 'vera')!.note).toBe('Lands 1445');
+  });
+
+  it('the next day, off, is free again', () => {
+    const day = rankDays([free('a'), vera], '2026-12-31', '2026-12-31')[0]!;
+    expect(day.status).toBe('Great');
+  });
+});

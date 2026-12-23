@@ -158,7 +158,10 @@ function explainStatus(day: RankedDay, people: Profile[], me: Profile): string {
       const landing = busy.filter((p) => p.note.startsWith('Lands')).map((p) => p.userId);
       if (turn.length) return `${named(turn)} back from ${turn.length > 1 ? 'turnarounds' : 'a turnaround'}`;
       if (training.length) return `${named(training)} in training until late afternoon`;
-      if (landing.length) return `${named(landing)} ${plural(landing) ? 'land' : 'lands'} in the afternoon`;
+      if (landing.length) {
+        const at = busy.find((p) => p.note.startsWith('Lands'))?.note.match(/^Lands (\d{2})(\d{2})/);
+        return `${named(landing)} ${plural(landing) ? 'land' : 'lands'}${at ? ` at ${at[1]}:${at[2]}` : ' in the afternoon'}`;
+      }
       return 'Everyone’s free in the evening';
     }
     case 'Daytime': {
