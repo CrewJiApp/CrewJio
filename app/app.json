@@ -157,6 +157,11 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "description": "Share your roster with the people you choose and find the days you are all home. For cabin crew, pilots and the people who plan around them."
+    "description": "Share your roster with the people you choose and find the days you are all home. For cabin crew, pilots and the people who plan around them.",
+    "extra": {
+      "eas": {
+        "projectId": "05bb1b6e-feee-443f-aef4-adae94234fc0"
+      }
+    }
   }
 }
