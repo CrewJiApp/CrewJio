@@ -2,6 +2,8 @@
 import {
   addDays,
   dayBadge,
+  dayLines,
+  type DayLine,
   monthGrid,
   monthName,
   shortDate,
@@ -111,6 +113,35 @@ function Half({
           {code}
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+/** One person's day in words: each flight or duty with its times, and places by name. */
+function PersonDay({
+  name,
+  colour,
+  tone,
+  lines,
+}: {
+  name: string;
+  colour: string;
+  tone: DayTone;
+  lines: DayLine[];
+}) {
+  return (
+    <View style={styles.person} accessible accessibilityLabel={[name, ...(lines.length ? lines.map((l) => [l.title, l.place, l.times].filter(Boolean).join(", ")) : [WORDS[tone]])].join(": ")}>
+      <Text style={[type.body, { color: colour }]}>
+        {name}
+        {lines.length === 0 ? `: ${WORDS[tone]}` : ""}
+      </Text>
+      {lines.map((l, i) => (
+        <View key={i} style={styles.line}>
+          <Text style={[type.body, l.mono && { fontFamily: fonts.mono }]}>{l.title}</Text>
+          {l.place ? <Text style={type.small}>{l.place}</Text> : null}
+          {l.times ? <Text style={type.small}>{l.times}</Text> : null}
+        </View>
+      ))}
     </View>
   );
 }
@@ -274,14 +305,13 @@ export function TogetherCalendar({
 
       <View style={styles.detail} accessibilityLiveRegion="polite">
         <Text style={type.overline}>{shortDate(picked).toUpperCase()}</Text>
-        <Text style={[type.body, { color: mine_c }]}>
-          You: {WORDS[a.tone]}
-          {a.code ? ` · ${a.code}` : ""}
-        </Text>
-        <Text style={[type.body, { color: their_c }]}>
-          {firstName}: {WORDS[b.tone]}
-          {b.code ? ` · ${b.code}` : ""}
-        </Text>
+        <PersonDay name="You" colour={mine_c} tone={a.tone} lines={dayLines(picked, mine)} />
+        <PersonDay
+          name={firstName}
+          colour={their_c}
+          tone={b.tone}
+          lines={dayLines(picked, theirs)}
+        />
         {a.tone === "off" && b.tone === "off" ? (
           <Text style={type.small}>You are both free this day.</Text>
         ) : null}
@@ -373,6 +403,8 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   pickOn: { borderColor: colors.cloud },
+  person: { gap: 2, marginTop: 4 },
+  line: { paddingLeft: space.sm, gap: 1, marginBottom: 4 },
   detail: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,

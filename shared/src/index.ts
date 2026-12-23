@@ -3,6 +3,8 @@ export * from './duty';
 export * from './dates';
 export * from './duty-entry';
 export * from './calendar';
+export * from './airports';
+export * from './day-detail';
 export * from './rows';
 export * from './roster-codes';
 export * from './sharing';
