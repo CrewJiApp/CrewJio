@@ -12,6 +12,7 @@ export * from './ranking';
 export * from './roster-import';
 export * from './import-review';
 export * from './swaps';
+export * from './flight-change';
 export * from './code-entry';
 export * from './calendar-sync';
 export * from './world-time';

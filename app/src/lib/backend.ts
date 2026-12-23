@@ -34,6 +34,8 @@ export interface Backend {
   loadRoster(userId: string, from: IsoDate, to: IsoDate): Promise<Roster>;
   addDuties(userId: string, duties: NewDuty[]): Promise<void>;
   addHoliday(userId: string, holiday: NewHoliday): Promise<void>;
+  /** Saves a new version of one duty (flight changes, confirming a day). */
+  updateDuty(id: string, duty: NewDuty): Promise<void>;
   deleteDuty(id: string): Promise<void>;
   deleteHoliday(id: string): Promise<void>;
   /** Replaces every duty on the days from..to with `duties` (screenshot import, after asking). Leave is untouched. */
@@ -85,6 +87,10 @@ function supabaseBackend(): Backend {
     },
     async addHoliday(_userId, holiday) {
       const { error } = await db.from('holidays').insert(holidayToRow(holiday));
+      fail(error);
+    },
+    async updateDuty(id, duty) {
+      const { error } = await db.from('duties').update(dutyToRow(duty)).eq('id', id);
       fail(error);
     },
     async deleteDuty(id) {
@@ -161,6 +167,10 @@ function demoBackend(): Backend {
     async addHoliday(userId, holiday) {
       const data = await readDemo();
       await writeDemo({ ...data, holidays: [...data.holidays, { ...holiday, id: demoId(), userId }] });
+    },
+    async updateDuty(id, duty) {
+      const data = await readDemo();
+      await writeDemo({ ...data, duties: data.duties.map((d) => (d.id === id ? { ...duty, id, userId: d.userId } : d)) });
     },
     async deleteDuty(id) {
       const data = await readDemo();

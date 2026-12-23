@@ -65,6 +65,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
             <Stack.Screen name="add-duty" options={{ presentation: 'modal' }} />
             <Stack.Screen name="day/[date]" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="flight-change" options={{ presentation: 'modal' }} />
             <Stack.Screen name="group/new" options={{ presentation: 'modal' }} />
             <Stack.Screen name="group/join" options={{ presentation: 'modal' }} />
             <Stack.Screen name="group/[id]" />

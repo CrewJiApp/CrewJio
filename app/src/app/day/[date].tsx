@@ -1,5 +1,5 @@
 // One day of the roster: what's on, delete an entry, or add another duty on this date.
-import { HOLIDAY_LABELS, addDays, displayTime, isIsoDate, longDate, shortDate, type ColourKey, type Duty, type Holiday } from '@crewjio/shared';
+import { HOLIDAY_LABELS, addDays, changeHistory, displayTime, dutyToNew, isIsoDate, longDate, shortDate, type ColourKey, type Duty, type Holiday } from '@crewjio/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -83,6 +83,19 @@ export default function DayScreen() {
     }
   };
 
+  // "To confirm" is cleared once the person has checked the day against their roster.
+  const markConfirmed = async (d: Duty) => {
+    setBusy(d.id);
+    try {
+      await backend.updateDuty(d.id, { ...dutyToNew(d), needsReview: false });
+      await reload();
+    } catch (e) {
+      Alert.alert('Could not update', e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const leaveRange = (h: Holiday) => (h.startDate === h.endDate ? shortDate(h.startDate) : `${shortDate(h.startDate)} to ${shortDate(h.endDate)}`);
   const empty = !loading && duties.length === 0 && holidays.length === 0 && landing.length === 0;
 
@@ -124,6 +137,7 @@ export default function DayScreen() {
         })}
         {duties.map((d) => {
           const info = describe(d);
+          const history = changeHistory(d.note);
           return (
             <Row
               key={d.id}
@@ -134,6 +148,10 @@ export default function DayScreen() {
               mono={info.mono}
               busy={busy === d.id}
               onDelete={() => confirm('Delete this duty?', info.title, () => remove(d.id, 'duty'))}
+              toConfirm={d.needsReview}
+              onConfirmed={() => markConfirmed(d)}
+              history={history}
+              onChange={d.kind === 'flight' ? () => router.push({ pathname: '/flight-change', params: { id: d.id, date: d.date } }) : undefined}
             />
           );
         })}
@@ -152,6 +170,10 @@ function Row({
   mono,
   busy,
   onDelete,
+  toConfirm,
+  onConfirmed,
+  history,
+  onChange,
 }: {
   tone: keyof typeof TONE_STYLE;
   /** Which of the person's own calendar colours this row uses; leave rows say which kind. */
@@ -162,6 +184,13 @@ function Row({
   busy: boolean;
   /** Left out for a flight that landed today: delete it from the day it left. */
   onDelete?: () => void;
+  /** Marked "to confirm" after a flight change; the person checks it against their roster. */
+  toConfirm?: boolean;
+  onConfirmed?: () => void;
+  /** Lines from the private note: what this flight was before it changed. */
+  history?: string[];
+  /** Flights only: delayed, stuck, cancelled, re-routed. */
+  onChange?: () => void;
 }) {
   const { picks } = useCalendarColours();
   const key: ColourKey | null = colour ?? (tone === 'leave' ? 'annual_leave' : tone === 'empty' ? null : tone);
@@ -172,6 +201,20 @@ function Row({
       <View style={styles.flex}>
         <Text style={mono ? styles.mono : type.bodyStrong}>{title}</Text>
         {detail ? <Text style={type.small}>{detail}</Text> : null}
+        {toConfirm ? <Text style={styles.confirm}>To confirm with crew control</Text> : null}
+        {history?.map((h, i) => (
+          <Text key={i} style={styles.history}>{h}</Text>
+        ))}
+        {toConfirm && onConfirmed ? (
+          <Pressable onPress={onConfirmed} disabled={busy} accessibilityRole="button" style={styles.link}>
+            <Text style={styles.linkText}>It matches my roster now</Text>
+          </Pressable>
+        ) : null}
+        {onChange ? (
+          <Pressable onPress={onChange} accessibilityRole="button" style={styles.link}>
+            <Text style={styles.linkText}>Delayed, stuck or changed?</Text>
+          </Pressable>
+        ) : null}
       </View>
       {onDelete ? (
         <Pressable onPress={onDelete} disabled={busy} accessibilityRole="button" accessibilityLabel={`Delete ${title}`} style={({ pressed }) => [styles.trash, (pressed || busy) && { opacity: 0.5 }]}>
@@ -193,6 +236,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.card, borderRadius: radius.md, padding: space.md, paddingLeft: space.md },
   stripe: { width: 5, alignSelf: 'stretch', borderRadius: 3 },
   mono: { fontFamily: fonts.monoBold, fontSize: 17, color: colors.cloud },
+  confirm: { fontFamily: fonts.bold, fontSize: 14, color: colors.amber },
+  history: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
+  link: { minHeight: touch, justifyContent: 'center' },
+  linkText: { fontFamily: fonts.bold, fontSize: 15, color: colors.amber },
   trash: { width: touch, height: touch, alignItems: 'center', justifyContent: 'center' },
   empty: { textAlign: 'center', marginVertical: space.lg },
 });

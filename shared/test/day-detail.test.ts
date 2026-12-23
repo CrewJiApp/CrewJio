@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dayLines, placeName, placeOf, sectorPlaces, type PersonRoster } from '../src';
 
 const duty = (over: Record<string, unknown>) =>
-  ({ date: '2026-12-22', kind: 'flight', category: 'flight', friendsLabel: null, flightNumber: null, sector: null, reportTime: null, departTime: null, arriveTime: null, arriveDate: null, ...over }) as PersonRoster['duties'][number];
+  ({ date: '2026-12-22', kind: 'flight', category: 'flight', friendsLabel: '', flightNumber: null, sector: null, reportTime: null, departTime: null, arriveTime: null, arriveDate: null, ...over }) as PersonRoster['duties'][number];
 const roster = (duties: PersonRoster['duties'], holidays: PersonRoster['holidays'] = []): PersonRoster => ({ userId: 'p', duties, holidays });
 
 describe('place names', () => {

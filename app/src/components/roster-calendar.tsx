@@ -54,12 +54,13 @@ export function RosterCalendar({
             const key = colourKey(badge);
             const tone = key ? cellStyle(key, picks) : TONE_STYLE.empty;
             const isToday = date === today;
+            const toConfirm = duties.some((d) => d.date === date && d.needsReview);
             return (
               <Pressable
                 key={date}
                 onPress={() => onPressDay(date)}
                 accessibilityRole="button"
-                accessibilityLabel={`${DAY_NAMES[i]} ${Number(date.slice(8))}${isToday ? ', today' : ''}: ${TONE_WORDS[badge.tone]}${badge.code ? ` ${badge.code.split('').join(' ')}` : ''}`}
+                accessibilityLabel={`${DAY_NAMES[i]} ${Number(date.slice(8))}${isToday ? ', today' : ''}: ${TONE_WORDS[badge.tone]}${badge.code ? ` ${badge.code.split('').join(' ')}` : ''}${toConfirm ? ', to confirm' : ''}`}
                 style={({ pressed }) => [
                   styles.cell,
                   styles.day,
@@ -68,6 +69,7 @@ export function RosterCalendar({
                   pressed && { opacity: 0.75 },
                 ]}>
                 <Text style={[styles.num, { color: tone.fg }]}>{Number(date.slice(8))}</Text>
+                {toConfirm ? <View style={styles.confirmDot} /> : null}
                 {badge.code ? <Text style={[styles.code, badge.code.length > 4 && styles.codeTwo, { color: tone.fg }]}>{badge.code}</Text> : null}
               </Pressable>
             );
@@ -121,6 +123,8 @@ const styles = StyleSheet.create({
   cell: { flex: 1, minHeight: 50 },
   day: { borderRadius: radius.sm + 2, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
   today: { borderColor: colors.cloud, borderWidth: 2.5 },
+  // Small red dot in the corner: a flight change left this day "to confirm".
+  confirmDot: { position: 'absolute', top: 3, right: 3, width: 9, height: 9, borderRadius: 5, backgroundColor: '#F07A7A', borderWidth: 1.5, borderColor: colors.night },
   num: { fontFamily: fonts.medium, fontSize: 17 },
   code: { fontFamily: fonts.monoBold, fontSize: 10.5, marginTop: 1, letterSpacing: 0.3 },
   // Two airports, like "JNB CPT", in the same width.
