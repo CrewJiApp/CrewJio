@@ -1,5 +1,5 @@
 // Partner (mockup 16): their next flight, this week side by side, and the days you're both home.
-import { ROLE_LABELS, addDays, bestDays, displayTime, shortDate, todayInSingapore, type DayPart, type IsoDate, type PersonRoster } from '@crewjio/shared';
+import { ROLE_LABELS, addDays, bestDays, displayTime, placeName, shortDate, todayInSingapore, type DayPart, type IsoDate, type PersonRoster } from '@crewjio/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -11,7 +11,7 @@ import { TogetherCalendar } from '@/components/together-calendar';
 import { Button } from '@/components/ui';
 import { social, socialErrorMessage, type PartnerLink } from '@/lib/social';
 import { useAuth } from '@/state/auth';
-import { explainDay, useRanking } from '@/state/social';
+import { daySummary, explainDay, useRanking } from '@/state/social';
 import { colors, fonts, radius, space, touch, type } from '@/theme';
 
 function NextFlight({ roster, today, name }: { roster: PersonRoster; today: IsoDate; name: string }) {
@@ -23,7 +23,7 @@ function NextFlight({ roster, today, name }: { roster: PersonRoster; today: IsoD
   const home = to === 'SIN';
   const when = next.date === today ? 'Today' : shortDate(next.date);
   return (
-    <View style={styles.flight} accessible accessibilityLabel={`${name}'s next flight: ${next.flightNumber ?? ''} ${from} to ${to}, ${when}`}>
+    <View style={styles.flight} accessible accessibilityLabel={`${name}'s next flight: ${next.flightNumber ?? ''} ${placeName(from)} to ${placeName(to)}, ${when}`}>
       <View style={styles.flightTop}>
         <Text style={[type.eyebrow, { fontSize: 13 }]}>{home ? 'FLYING HOME' : 'NEXT FLIGHT'}</Text>
         <Text style={styles.flightNo}>{next.flightNumber ?? ''}</Text>
@@ -32,6 +32,10 @@ function NextFlight({ roster, today, name }: { roster: PersonRoster; today: IsoD
         <Text style={styles.airport}>{from}</Text>
         <View style={styles.track} />
         <Text style={styles.airport}>{to}</Text>
+      </View>
+      <View style={styles.flightTop}>
+        <Text style={type.small}>{placeName(from)}</Text>
+        <Text style={[type.small, { textAlign: 'right' }]}>{placeName(to)}</Text>
       </View>
       <View style={styles.flightTop}>
         <Text style={type.small}>
@@ -101,7 +105,7 @@ export function PartnerView({ link, embedded }: { link: PartnerLink; embedded?: 
         <DayPartPicker value={part} onChange={setPart} />
 
         {best.map((d, i) => (
-          <DayCard key={d.date} date={d.date} status={d.status} title={d.summary.replace('Both off', 'Both home')} detail={explainDay(d, [profile, partner], profile)} highlight={i === 0} />
+          <DayCard key={d.date} date={d.date} status={d.status} title={daySummary(d).replace('Both off', 'Both home')} detail={explainDay(d, [profile, partner], profile)} highlight={i === 0} />
         ))}
         {!ranking.loading && best.length === 0 ? <Text style={type.small}>
             {part === 'any' ? 'No days you’re both home in the next month yet. Add more of your roster to see them.' : `No ${part} works for you both in the next month. Try another time of day.`}

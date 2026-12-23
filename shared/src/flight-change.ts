@@ -127,6 +127,15 @@ export function changeHistory(note: string | null | undefined): string[] {
     .filter((l) => l.startsWith(HISTORY_PREFIX));
 }
 
+/** The note without its change-history lines: what the person typed themselves. */
+export function noteWithoutHistory(note: string | null | undefined): string | null {
+  const plain = (note ?? '')
+    .split('\n')
+    .filter((l) => l.trim() && !l.trim().startsWith(HISTORY_PREFIX))
+    .join('\n');
+  return plain || null;
+}
+
 /** Adds a history line to a note, dropping the oldest lines first when it would not fit. */
 export function appendHistory(note: string | null | undefined, line: string): string {
   const lines = (note ?? '').split('\n').filter((l) => l.trim());

@@ -1,7 +1,7 @@
 // Crew rest timer. Rest is not always set in the same clock: some crew get it in Singapore time, some in the
 // time of the station they are in. So both clocks are always shown, you key in how long the rest is, and the
 // time it ends is shown in both, ready to set an alarm in the phone's Clock app. (CrewJio does not set alarms.)
-import { HOME_ZONE, cityByKey, cityKey, clockDate, clockTime, dayShift, dayShiftWord, nearestOccurrence, offsetLabel, restPeriod, type City } from '@crewjio/shared';
+import { CITIES, HOME_ZONE, addDays, cityByKey, cityKey, clockDate, clockTime, dayShift, dayShiftWord, nearestOccurrence, currentStation, offsetLabel, restPeriod, todayInSingapore, type City } from '@crewjio/shared';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -12,6 +12,8 @@ import { TextField, TimeField } from '@/components/fields';
 import { CaretRightIcon } from '@/components/icons';
 import { BackButton, Chip } from '@/components/ui';
 import { useNow } from '@/components/use-now';
+import { backend } from '@/lib/backend';
+import { useAuth } from '@/state/auth';
 import { colors, fonts, radius, space, touch, type } from '@/theme';
 
 const KEY = 'crewjio.rest.station.v1';
@@ -30,13 +32,38 @@ export default function RestTimer() {
   const [startZone, setStartZone] = useState<StartZone>('stn');
   const [startTime, setStartTime] = useState('');
 
+  const { user } = useAuth();
+  // Set from the roster when today is a layover (or the flight landed away): "Set from your layover".
+  const [fromRoster, setFromRoster] = useState<City | null>(null);
+
   useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then((raw) => {
-        if (raw && cityByKey(raw)) setStationKey(raw);
-      })
-      .catch(() => {});
-  }, []);
+    let alive = true;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(KEY);
+        if (alive && raw && cityByKey(raw)) setStationKey(raw);
+      } catch {
+        // Nothing remembered yet.
+      }
+      // Today's layover wins over the last city picked, when we know the city.
+      if (!user) return;
+      try {
+        const today = todayInSingapore();
+        const { duties } = await backend.loadRoster(user.id, addDays(today, -1), today);
+        const code = currentStation(today, duties);
+        const city = code ? CITIES.find((c) => c.code === code) : undefined;
+        if (alive && city) {
+          setStationKey(cityKey(city));
+          setFromRoster(city);
+        }
+      } catch {
+        // The roster could not be read: keep the city picked last time.
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [user]);
 
   const station = cityByKey(stationKey) ?? cityByKey('Europe/London|LHR')!;
   const h = toInt(hours);
@@ -54,6 +81,7 @@ export default function RestTimer() {
 
   const pickStation = (c: City) => {
     setPicking(false);
+    setFromRoster(null);
     setStationKey(cityKey(c));
     AsyncStorage.setItem(KEY, cityKey(c)).catch(() => {});
   };
@@ -66,6 +94,7 @@ export default function RestTimer() {
           Rest timer
         </Text>
 
+        {fromRoster && fromRoster.code === station.code ? <Text style={type.small}>Set from your roster: {fromRoster.city}, {fromRoster.country}. Tap Change to pick another city.</Text> : null}
         <ClockCard label="SINGAPORE" sub="SG time" ms={now} tz={HOME_ZONE} />
         <ClockCard
           label={`${station.city.toUpperCase()} (STN)`}

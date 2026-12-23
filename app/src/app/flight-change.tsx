@@ -9,6 +9,8 @@ import {
   addDays,
   changeMessage,
   displayTime,
+  landsAfterMidnight,
+  normaliseTime,
   planFlightChange,
   shortDate,
   todayInSingapore,
@@ -106,6 +108,15 @@ export default function FlightChange() {
   if (!flight) return <SafeAreaView style={styles.screen} />;
 
   const showTimes = kind !== 'cancelled';
+  // Landing in the early hours after leaving earlier in the day is the next day: tick it for them.
+  const changeDepart = (v: string) => {
+    setDepart(v);
+    if (landsAfterMidnight(normaliseTime(v), normaliseTime(arrive))) setOffset((o) => Math.max(o, 1));
+  };
+  const changeArrive = (v: string) => {
+    setArrive(v);
+    if (landsAfterMidnight(normaliseTime(depart), normaliseTime(v))) setOffset((o) => Math.max(o, 1));
+  };
   const route = (flight.sector ?? '').replace('-', ' → ');
 
   const review = () => {
@@ -245,8 +256,8 @@ export default function FlightChange() {
                 <>
                   <View style={styles.pair}>
                     <TimeField label="Report" value={report} onChange={setReport} error={errors.reportTime} style={styles.flex} />
-                    <TimeField label="Departs" value={depart} onChange={setDepart} error={errors.departTime} style={styles.flex} />
-                    <TimeField label="Lands" value={arrive} onChange={setArrive} error={errors.arriveTime} style={styles.flex} />
+                    <TimeField label="Departs" value={depart} onChange={changeDepart} error={errors.departTime} style={styles.flex} />
+                    <TimeField label="Lands" value={arrive} onChange={changeArrive} error={errors.arriveTime} style={styles.flex} />
                   </View>
                   <Text style={type.small}>Lands</Text>
                   <View style={styles.chips}>

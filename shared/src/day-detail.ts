@@ -100,3 +100,21 @@ export function dayLines(date: IsoDate, roster: PersonRoster | undefined): DayLi
   }
   return lines;
 }
+
+/**
+ * Where the person is on a day, when it is not Singapore: a layover, the airport a flight lands
+ * at, or the airport of a standby away. Null at base. Used to start the rest timer in the right city.
+ */
+export function currentStation(date: IsoDate, duties: PersonRoster['duties']): string | null {
+  const layover = duties.find((d) => d.date === date && d.kind === 'layover' && d.sector);
+  if (layover) return layover.sector === BASE_AIRPORT ? null : layover.sector;
+  const away = duties.find((d) => d.date === date && (d.kind === 'standby' || d.kind === 'reserve') && d.sector);
+  if (away) return away.sector;
+  // Flights that left today or landed today: where the last one ends.
+  const flights = duties
+    .filter((d) => d.kind === 'flight' && d.sector && (d.date === date || d.arriveDate === date))
+    .sort((a, b) => (a.arriveDate ?? a.date).localeCompare(b.arriveDate ?? b.date) || (a.departTime ?? '').localeCompare(b.departTime ?? ''));
+  const last = flights.at(-1);
+  const to = last?.sector?.split('-')[1];
+  return to && to !== BASE_AIRPORT ? to : null;
+}

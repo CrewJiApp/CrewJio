@@ -28,6 +28,9 @@ export type ImportErrorCode =
   | 'not_signed_in'
   | 'bad_image'
   | 'bad_file'
+  | 'pdf_too_big'
+  | 'pdf_too_long'
+  | 'pdf_alone'
   | 'bad_request';
 
 export class ImportError extends Error {
@@ -42,6 +45,9 @@ const MESSAGES: Record<ImportErrorCode, string> = {
   busy: 'Your last roster is still being read. Please wait a minute, then try again.',
   service_busy: 'Roster reading is very busy right now. Please try again later, or add duties by hand.',
   bad_file: 'Please choose a PDF of 2.5 MB or less. Photos and screenshots work too.',
+  pdf_too_big: 'That PDF is too big (the limit is 2.5 MB). Try a screenshot of your roster instead, or export it again with fewer pages.',
+  pdf_too_long: 'That PDF has too many pages (the limit is 6). Export just the month you want, or use screenshots instead.',
+  pdf_alone: 'A PDF has to be sent on its own, not together with screenshots. Pick either the PDF or the screenshots.',
   not_a_roster: 'We could not find a roster in those screenshots. Try the list or calendar view of your roster app, with the whole screen showing.',
   read_failed: 'Something went wrong while reading your roster. Nothing was saved. Please try again.',
   not_set_up: 'Roster import is not switched on yet. You can add duties by hand for now.',

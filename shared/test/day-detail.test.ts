@@ -76,3 +76,14 @@ describe('what a person has on a day', () => {
     expect(dayLines('2026-12-22', undefined)).toEqual([]);
   });
 });
+
+describe('place names in summaries', () => {
+  it('names the layover city, and leaves unknown codes and other text alone', async () => {
+    const { placeSummary, routePlaces } = await import('../src');
+    expect(placeSummary('Both on layover in MAN', 'MAN')).toBe('Both on layover in Manchester, United Kingdom');
+    expect(placeSummary('Both off', undefined)).toBe('Both off');
+    expect(placeSummary('Both on layover in ZZZ', 'ZZZ')).toBe('Both on layover in ZZZ');
+    expect(routePlaces('TR 869 · BKK → SIN')).toBe('Bangkok, Thailand to Singapore');
+    expect(routePlaces('Training')).toBeNull();
+  });
+});

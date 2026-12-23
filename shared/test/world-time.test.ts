@@ -36,7 +36,7 @@ describe('world clock', () => {
   it('finds a city by name, country or code, ignoring accents', () => {
     expect(searchCities('lhr')[0]!.city).toBe('London');
     expect(searchCities('sao')[0]!.city).toBe('São Paulo');
-    expect(searchCities('south africa').map((c) => c.code)).toEqual(['JNB', 'CPT']);
+    expect(searchCities('south africa').map((c) => c.code)).toEqual(['JNB', 'CPT', 'DUR']);
     expect(searchCities('')).toHaveLength(CITIES.length);
     expect(searchCities('zzzz')).toEqual([]);
   });

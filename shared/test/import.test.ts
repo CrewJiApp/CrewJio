@@ -263,3 +263,14 @@ describe('a second Scoot roster (June 2026)', () => {
     expect(leg('TR 186', 'SIN-TAO')).toMatchObject({ date: '2026-06-13', reportTime: '0000', arriveDate: null });
   });
 });
+
+describe('what was read, in words', () => {
+  it('counts each kind once, in a fixed order', async () => {
+    const { importBreakdown, buildFlightDuties, buildOffDuty, buildTimedDuty } = await import('../src');
+    const trip = buildFlightDuties({ date: '2026-12-22', flightNumber: 'TR 868', to: 'BKK', returnFlight: { date: '2026-12-24', flightNumber: 'TR 869' } });
+    const duties = [...trip, buildOffDuty('2026-12-25'), buildOffDuty('2026-12-26'), buildTimedDuty({ kind: 'standby', date: '2026-12-27' }), buildTimedDuty({ kind: 'training', date: '2026-12-28' })];
+    expect(importBreakdown(duties)).toBe('2 flights, 1 layover day, 2 days off, 1 standby or reserve, 1 training day');
+    expect(importBreakdown([])).toBe('');
+    expect(importBreakdown(duties.slice(0, 1))).toBe('1 flight');
+  });
+});

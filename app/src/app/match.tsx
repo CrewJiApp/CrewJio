@@ -9,7 +9,7 @@ import { CaretLeftIcon } from '@/components/icons';
 import { Avatar, DayCard, DayPartPicker } from '@/components/people';
 import { Button } from '@/components/ui';
 import { useAuth } from '@/state/auth';
-import { explainDay, joinNames, useGroups, useRanking } from '@/state/social';
+import { daySummary, explainDay, joinNames, useGroups, useRanking } from '@/state/social';
 import { colors, fonts, radius, space, touch, type } from '@/theme';
 
 const CELL: Partial<Record<DayStatus, { bg: string; fg: string; border?: string }>> = {
@@ -48,7 +48,7 @@ export default function CrewMatch() {
 
   const propose = () => {
     if (!top) return;
-    Share.share({ message: `How about ${shortDate(top.date)}${part === 'any' ? '' : ` ${part}`}? CrewJio says: ${top.summary}. (${joinNames(ranking.included, profile)})` }).catch(() => undefined);
+    Share.share({ message: `How about ${shortDate(top.date)}${part === 'any' ? '' : ` ${part}`}? CrewJio says: ${daySummary(top)}. (${joinNames(ranking.included, profile)})` }).catch(() => undefined);
   };
 
   return (
@@ -114,7 +114,7 @@ export default function CrewMatch() {
                       key={d.date}
                       style={[styles.cell, c ? { backgroundColor: c.bg, borderColor: c.border ?? c.bg } : null, d.date === today && styles.today]}
                       accessible
-                      accessibilityLabel={`${shortDate(d.date)}: ${d.summary || 'no match'}`}>
+                      accessibilityLabel={`${shortDate(d.date)}: ${daySummary(d) || 'no match'}`}>
                       <Text style={[styles.cellText, c && { color: c.fg, fontFamily: fonts.bold }]}>{Number(d.date.slice(8))}</Text>
                     </View>
                   );
@@ -146,7 +146,7 @@ export default function CrewMatch() {
             {part === 'any' ? 'No day works for everyone in the next two weeks. Try fewer people.' : `No ${part} works for everyone in the next two weeks. Try another time of day, or fewer people.`}
           </Text> : null}
         {best.map((d, i) => (
-          <DayCard key={d.date} date={d.date} status={d.status} title={d.summary} detail={explainDay(d, people, profile)} highlight={i === 0} />
+          <DayCard key={d.date} date={d.date} status={d.status} title={daySummary(d)} detail={explainDay(d, people, profile)} highlight={i === 0} />
         ))}
       </ScrollView>
       {top ? (

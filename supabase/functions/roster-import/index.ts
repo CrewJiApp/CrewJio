@@ -67,12 +67,13 @@ Deno.serve(async (req) => {
     const data = typeof item === 'string' ? item.replace(/^data:[^,]+,/, '') : '';
     const mediaType = fileType(data);
     if (!mediaType) return reply(400, { error: 'bad_image' });
-    if (mediaType === 'application/pdf' && (data.length > MAX_PDF_CHARS || pdfPageCount(data) > MAX_PDF_PAGES)) return reply(400, { error: 'bad_image' });
+    if (mediaType === 'application/pdf' && data.length > MAX_PDF_CHARS) return reply(400, { error: 'pdf_too_big' });
+    if (mediaType === 'application/pdf' && pdfPageCount(data) > MAX_PDF_PAGES) return reply(400, { error: 'pdf_too_long' });
     if (mediaType === 'image/jpeg' && data.length > MAX_IMAGE_CHARS) return reply(400, { error: 'bad_image' });
     images.push({ mediaType, data });
   }
   // A PDF goes alone: one file, never mixed with screenshots.
-  if (images.some((i) => i.mediaType === 'application/pdf') && images.length > 1) return reply(400, { error: 'bad_image' });
+  if (images.some((i) => i.mediaType === 'application/pdf') && images.length > 1) return reply(400, { error: 'pdf_alone' });
   const today = typeof body.today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
 
   // Reserve one import for this month, or say the month is used up.

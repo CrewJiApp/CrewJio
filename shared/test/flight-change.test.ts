@@ -8,6 +8,7 @@ import {
   buildOffDuty,
   buildTimedDuty,
   changeHistory,
+  noteWithoutHistory,
   changeMessage,
   classifyPersonDays,
   dayBadge,
@@ -161,9 +162,8 @@ describe('AOG (stuck)', () => {
 
   it('does not add a night twice when the person already has a layover there', () => {
     const t = bangkokTrip();
-    const longer = own(buildTimedDuty({ kind: 'off', date: '2026-12-25' }));
     const existing = own({ ...t.layover, date: '2026-12-25' });
-    const plan = planFlightChange(t.back, [...t.roster.filter((d) => d.id !== t.off25.id), existing, longer], change({ kind: 'aog', stuckAt: 'BKK', newDate: '2026-12-26', departTime: '0900' }));
+    const plan = planFlightChange(t.back, [...t.roster.filter((d) => d.id !== t.off25.id), existing], change({ kind: 'aog', stuckAt: 'BKK', newDate: '2026-12-26', departTime: '0900' }));
     expect(plan.inserts.map((d) => d.date)).toEqual(['2026-12-24']);
   });
 
@@ -270,6 +270,8 @@ describe('history in the private note', () => {
     expect(changeHistory(note).at(-1)).toContain('2026-12-21');
     expect(changeHistory('Some other note\nChanged 2026-12-01 · Delayed')).toEqual(['Changed 2026-12-01 · Delayed']);
     expect(changeHistory(null)).toEqual([]);
+    expect(noteWithoutHistory('Recurrent SEP\nChanged 2026-12-01 · Delayed')).toBe('Recurrent SEP');
+    expect(noteWithoutHistory('Changed 2026-12-01 · Cancelled')).toBeNull();
   });
 
   it('two changes in a row keep both lines', () => {

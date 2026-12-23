@@ -1,5 +1,5 @@
 // My Roster (mockups 10 crew, 11 pilot): month calendar, the next duty, and a legend.
-import { CREW_RANKS, PILOT_RANKS, monthName, nextDuty, todayInSingapore, type IsoDate } from '@crewjio/shared';
+import { CREW_RANKS, PILOT_RANKS, monthName, nextDuty, routePlaces, todayInSingapore, type IsoDate } from '@crewjio/shared';
 import { router } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -84,6 +84,11 @@ export default function RosterScreen() {
               <Text style={next.mono ? styles.nextMono : type.heading} numberOfLines={1}>
                 {next.title}
               </Text>
+              {routePlaces(next.title) ? (
+                <Text style={type.small} numberOfLines={1}>
+                  {routePlaces(next.title)}
+                </Text>
+              ) : null}
               <Text style={type.small} numberOfLines={1}>
                 {next.detail}
               </Text>

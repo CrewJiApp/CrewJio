@@ -86,6 +86,17 @@ for (const [name, body] of [
   const res = await post(body);
   check(`400 for ${name}`, res.status === 400, res.status);
 }
+// Each PDF problem has its own answer, so the app can say what to do.
+for (const [name, body, code] of [
+  ['too many pages', { images: [pdf(7)] }, 'pdf_too_long'],
+  ['too big', { images: ['JVBERi0x' + 'A'.repeat(3_500_000)] }, 'pdf_too_big'],
+  ['mixed with a screenshot', { images: [pdf(1), jpeg] }, 'pdf_alone'],
+  ['two PDFs', { images: [pdf(1), pdf(1)] }, 'pdf_alone'],
+  ['a PNG', { images: [png] }, 'bad_image'],
+] as const) {
+  const res = await post(body);
+  check(`${name} says ${code}`, (await res.json()).error === code);
+}
 check('bad input made no Claude or claim calls', !calls.slice(before).some((c) => c.url.includes('anthropic') || c.url.includes('claim_roster_import')));
 r = await handler(new Request('http://fn/roster-import', { method: 'POST', headers: { 'content-type': 'application/json', 'content-length': '30000000', Authorization: 'Bearer user-jwt' }, body: '{}' }));
 check('413 for a request body over 20 MB, unread', r.status === 413);

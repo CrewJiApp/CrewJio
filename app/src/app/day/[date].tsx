@@ -1,5 +1,5 @@
 // One day of the roster: what's on, delete an entry, or add another duty on this date.
-import { HOLIDAY_LABELS, addDays, changeHistory, displayTime, dutyToNew, isIsoDate, longDate, shortDate, type ColourKey, type Duty, type Holiday } from '@crewjio/shared';
+import { HOLIDAY_LABELS, addDays, changeHistory, displayTime, dutyToNew, noteWithoutHistory, placeName, sectorPlaces, isIsoDate, longDate, shortDate, type ColourKey, type Duty, type Holiday } from '@crewjio/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -23,7 +23,8 @@ const KIND_TITLE: Record<string, string> = {
   off: 'Day off',
 };
 
-function describe(d: Duty): { title: string; detail: string | null; mono: boolean; tone: keyof typeof TONE_STYLE; colour?: ColourKey } {
+function describe(duty: Duty): { title: string; detail: string | null; mono: boolean; tone: keyof typeof TONE_STYLE; colour?: ColourKey } {
+  const d = { ...duty, note: noteWithoutHistory(duty.note) };
   if (d.kind === 'flight') {
     const [from, to] = (d.sector ?? '').split('-');
     const parts = [
@@ -31,11 +32,12 @@ function describe(d: Duty): { title: string; detail: string | null; mono: boolea
       d.departTime ? `Departs ${displayTime(d.departTime)}` : null,
       d.arriveTime ? `Lands ${displayTime(d.arriveTime)}${d.arriveDate && d.arriveDate !== d.date ? ' +1' : ''}` : null,
     ].filter(Boolean);
-    return { title: `${d.flightNumber ?? 'Flight'} · ${from} → ${to}`, detail: parts.join(' · ') || null, mono: true, tone: 'flight' };
+    const places = sectorPlaces(d.sector);
+    return { title: `${d.flightNumber ?? 'Flight'} · ${from} → ${to}`, detail: [places, parts.join(' · ') || null].filter(Boolean).join('\n') || null, mono: true, tone: 'flight' };
   }
   // A typed roster code shows the code itself (only the owner ever sees it).
   const coded = d.code ? `${d.code} · ` : '';
-  if (d.kind === 'layover') return { title: `${coded}Layover · ${d.sector ?? ''}`, detail: 'Away', mono: false, tone: 'flight' };
+  if (d.kind === 'layover') return { title: `${coded}Layover · ${d.sector ?? ''}`, detail: [d.sector ? placeName(d.sector) : null, 'Away'].filter(Boolean).join(' · '), mono: false, tone: 'flight' };
   const hours = d.reportTime && d.arriveTime ? `${displayTime(d.reportTime)} to ${displayTime(d.arriveTime)}` : d.reportTime ? `From ${displayTime(d.reportTime)}` : null;
   if (d.category === 'leave' || d.category === 'national_service') {
     return { title: `${coded}${d.category === 'leave' ? 'Leave' : 'Reservist'}`, detail: 'Groups see Away', mono: false, tone: 'leave', colour: d.category === 'leave' ? 'annual_leave' : 'reservist' };
@@ -46,7 +48,7 @@ function describe(d: Duty): { title: string; detail: string | null; mono: boolea
     return { title: `${coded}${label}`, detail: [hours ?? (d.code ? null : 'All day'), seen, d.note].filter(Boolean).join(' · ') || null, mono: false, tone: 'busy' };
   }
   const tone = d.kind === 'off' ? 'off' : d.kind === 'standby' || d.kind === 'reserve' ? 'standby' : 'training';
-  const where = (tone === 'standby' && d.sector) ? `In ${d.sector}` : null;
+  const where = (tone === 'standby' && d.sector) ? `In ${placeName(d.sector)}` : null;
   const title = d.note && tone === 'training' ? d.note : `${coded}${KIND_TITLE[d.kind] ?? 'Duty'}`;
   return { title, detail: [tone === 'training' && d.note ? KIND_TITLE[d.kind] : null, hours, where].filter(Boolean).join(' · ') || null, mono: false, tone };
 }
@@ -129,7 +131,7 @@ export default function DayScreen() {
               key={`landing-${d.id}`}
               tone="flight"
               title={`${d.flightNumber ?? 'Flight'} · ${from} → ${to}`}
-              detail={[d.arriveTime ? `Lands ${displayTime(d.arriveTime)}` : 'Lands today', `left ${shortDate(d.date)}`].join(' · ')}
+              detail={[sectorPlaces(d.sector), [d.arriveTime ? `Lands ${displayTime(d.arriveTime)}` : 'Lands today', `left ${shortDate(d.date)}`].join(' · ')].filter(Boolean).join('\n')}
               mono
               busy={false}
             />

@@ -23,6 +23,28 @@ export function summariseImport(duties: NewDuty[]): ImportSummary {
   };
 }
 
+/** "12 flights, 8 days off, 2 standby": what was read, in words, before the person checks it. */
+export function importBreakdown(duties: NewDuty[]): string {
+  const groups: [string, (d: NewDuty) => boolean, string, string][] = [
+    ['flight', (d) => d.kind === 'flight', 'flight', 'flights'],
+    ['layover', (d) => d.kind === 'layover', 'layover day', 'layover days'],
+    ['off', (d) => d.kind === 'off' || d.category === 'off' || d.category === 'part_off', 'day off', 'days off'],
+    ['standby', (d) => d.kind === 'standby' || d.kind === 'reserve', 'standby or reserve', 'standby or reserve'],
+    ['training', (d) => d.kind === 'training' || d.kind === 'sim' || d.kind === 'ground_school', 'training day', 'training days'],
+    ['leave', (d) => d.category === 'leave' || d.category === 'national_service', 'day of leave', 'days of leave'],
+  ];
+  const taken = new Set<NewDuty>();
+  const parts: string[] = [];
+  for (const [, test, one, many] of groups) {
+    const hit = duties.filter((d) => !taken.has(d) && test(d));
+    hit.forEach((d) => taken.add(d));
+    if (hit.length) parts.push(`${hit.length} ${hit.length === 1 ? one : many}`);
+  }
+  const rest = duties.length - taken.size;
+  if (rest > 0) parts.push(`${rest} other`);
+  return parts.join(', ');
+}
+
 /** "STANDBY AT BASE 0600-2359" -> "Standby at base 0600-2359". */
 const sentence = (s: string) => (s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s);
 

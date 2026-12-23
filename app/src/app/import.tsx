@@ -10,6 +10,7 @@ import {
   importedDays,
   rowsToDuties,
   shortDate,
+  importBreakdown,
   summariseImport,
   type NewDuty,
 } from '@crewjio/shared';
@@ -241,6 +242,7 @@ export default function ImportRoster() {
               <Text style={type.heading}>
                 Read {summary.duties} {summary.duties === 1 ? 'duty' : 'duties'}
               </Text>
+              {summary.duties > 0 ? <Text style={type.small}>{importBreakdown(found)}</Text> : null}
               <Text style={type.small}>
                 {summary.from && summary.to ? `${shortDate(summary.from)} to ${shortDate(summary.to)}` : ''}
                 {pending ? ` · ${pending} need${pending === 1 ? 's' : ''} a look` : ''}

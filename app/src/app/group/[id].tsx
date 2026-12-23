@@ -26,7 +26,7 @@ import { social, socialErrorMessage } from '@/lib/social';
 import { useAuth } from '@/state/auth';
 import { BETA_URL } from '@/lib/links';
 import { monthBounds } from '@/state/roster';
-import { explainDay, joinNames, useGroups, useRanking } from '@/state/social';
+import { daySummary, explainDay, joinNames, useGroups, useRanking } from '@/state/social';
 import { colors, fonts, radius, space, touch, type } from '@/theme';
 
 const OVERRIDE_TEXT: Record<OverrideLevel, string> = { hidden: 'Hidden from them', off_days: 'Off days only', destinations: 'Up to destinations', full: 'Full roster' };
@@ -91,7 +91,7 @@ export default function GroupPlan() {
   const shareBest = () =>
     share(
       `${group.name}: best days in ${name}${part === 'any' ? '' : ` (${part})`}\n` +
-        best.map((d) => `• ${shortDate(d.date)}: ${d.summary}`).join('\n') +
+        best.map((d) => `• ${shortDate(d.date)}: ${daySummary(d)}`).join('\n') +
         '\nFound with CrewJio',
     );
   const nudge = () => {
@@ -201,7 +201,7 @@ export default function GroupPlan() {
           </Text>
         ) : null}
         {best.map((d, i) => (
-          <DayCard key={d.date} date={d.date} status={d.status} title={d.summary} detail={explainDay(d, people, profile)} highlight={i === 0} />
+          <DayCard key={d.date} date={d.date} status={d.status} title={daySummary(d)} detail={explainDay(d, people, profile)} highlight={i === 0} />
         ))}
         {ranking.error ? <Text style={[type.small, { color: '#F07A7A' }]}>{ranking.error}</Text> : null}
 

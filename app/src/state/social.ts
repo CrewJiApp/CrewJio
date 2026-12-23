@@ -2,6 +2,8 @@
 import {
   addDays,
   hasRosterIn,
+  placeName,
+  placeSummary,
   rankDays,
   sharedEntriesToRoster,
   type DayPart,
@@ -125,6 +127,9 @@ export function joinNames(people: Profile[], me: Profile): string {
 }
 
 /** One line explaining a ranked day, e.g. "Mei and Jia back from turnarounds". */
+/** The ranked day's headline, with a shared layover city in words. */
+export const daySummary = (d: RankedDay) => placeSummary(d.summary, d.layover);
+
 export function explainDay(day: RankedDay, people: Profile[], me: Profile): string {
   const base = explainStatus(day, people, me);
   // Someone is on standby tomorrow but has not set when it starts, so an early start can't be known.
@@ -169,7 +174,7 @@ function explainStatus(day: RankedDay, people: Profile[], me: Profile): string {
       return `${named(ids)} ${plural(ids) ? 'report' : 'reports'} in the afternoon`;
     }
     case 'SameLayover':
-      return `Everyone’s in ${day.layover} on a layover`;
+      return `Everyone’s in ${placeName(day.layover)} on a layover`;
     case 'Almost':
       return `Only ${named([day.busyUserId!])} ${day.busyUserId === me.id ? 'are' : 'is'} on duty`;
     default:

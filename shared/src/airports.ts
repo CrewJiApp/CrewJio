@@ -26,6 +26,7 @@ export const AIRPORTS: Record<string, Place> = {
   HKT: P('Phuket', 'Thailand'),
   CNX: P('Chiang Mai', 'Thailand'),
   USM: P('Koh Samui', 'Thailand'),
+  UTP: P('Pattaya (U-Tapao)', 'Thailand'),
   KBV: P('Krabi', 'Thailand'),
   HDY: P('Hat Yai', 'Thailand'),
   CGK: P('Jakarta', 'Indonesia'),
@@ -34,6 +35,8 @@ export const AIRPORTS: Record<string, Place> = {
   JOG: P('Yogyakarta', 'Indonesia'),
   BDO: P('Bandung', 'Indonesia'),
   MDC: P('Manado', 'Indonesia'),
+  KNO: P('Medan', 'Indonesia'),
+  BTH: P('Batam', 'Indonesia'),
   LOP: P('Lombok', 'Indonesia'),
   BWN: P('Bandar Seri Begawan', 'Brunei'),
   HAN: P('Hanoi', 'Vietnam'),
@@ -87,6 +90,8 @@ export const AIRPORTS: Record<string, Place> = {
   XMN: P('Xiamen', 'China'),
   WUH: P('Wuhan', 'China'),
   TAO: P('Qingdao', 'China'),
+  TFU: P('Chengdu (Tianfu)', 'China'),
+  TNA: P('Jinan', 'China'),
   SHE: P('Shenyang', 'China'),
   TSN: P('Tianjin', 'China'),
   HRB: P('Harbin', 'China'),
@@ -190,4 +195,16 @@ export function sectorPlaces(sector: string | null | undefined): string | null {
   const ends = (sector ?? '').split('-').filter(Boolean);
   if (ends.length === 0) return null;
   return ends.map(placeName).join(' to ');
+}
+
+/** A ranked day's summary with the layover city in words: "Both on layover in MAN" -> "Both on layover in Manchester, United Kingdom". */
+export function placeSummary(summary: string, layover: string | null | undefined): string {
+  if (!layover || !placeOf(layover)) return summary;
+  return summary.replace(` in ${layover}`, ` in ${placeName(layover)}`);
+}
+
+/** "TR 869 · BKK → SIN" -> "Bangkok, Thailand to Singapore". Null when the text has no route. */
+export function routePlaces(title: string): string | null {
+  const m = /([A-Z]{3}) → ([A-Z]{3})$/.exec(title);
+  return m ? sectorPlaces(`${m[1]}-${m[2]}`) : null;
 }
