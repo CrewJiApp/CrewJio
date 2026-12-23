@@ -11,6 +11,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { allowPreview, NOT_SET_UP_MESSAGE } from '@/lib/config';
 import { backend, clearDemoData } from '@/lib/backend';
+import { turnOffNotifications } from '@/lib/notifications';
 import { clearDemoSocial } from '@/lib/social';
 import { supabase } from '@/lib/supabase';
 
@@ -183,6 +184,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       async signOut() {
         if (db) {
+          // Stop alerts for this account on this phone first, while the session can still do it.
+          await turnOffNotifications();
           await db.auth.signOut();
         } else {
           await AsyncStorage.removeItem(DEMO_USER_KEY);
@@ -196,6 +199,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (db) {
           const { error } = await db.functions.invoke('delete-account');
           if (error) throw new Error('We could not delete your account. Please try again, or email hello@crewjio.com.');
+          await turnOffNotifications();
           // The account no longer exists, so end this phone's session without asking the server.
           await db.auth.signOut({ scope: 'local' }).catch(() => undefined);
         } else {

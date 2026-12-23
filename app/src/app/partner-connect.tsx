@@ -10,6 +10,7 @@ import { HeartIcon, LockSimpleIcon } from '@/components/icons';
 import { SheetHeader } from '@/components/sheets';
 import { Button, InfoNote } from '@/components/ui';
 import { BETA_URL } from '@/lib/links';
+import { alertPartner } from '@/lib/notifications';
 import { social, socialErrorMessage } from '@/lib/social';
 import { useAuth } from '@/state/auth';
 import { colors, fonts, radius, space, type } from '@/theme';
@@ -40,6 +41,7 @@ export default function PartnerConnect() {
     setAcceptError(null);
     try {
       await social.acceptPartnerInvite(profile, entered);
+      void alertPartner('partner_connected');
       router.replace('/partner-view');
     } catch (e) {
       setAcceptError(socialErrorMessage(e));

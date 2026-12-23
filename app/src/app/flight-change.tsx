@@ -25,11 +25,13 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, St
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DateField, TextField, TimeField } from '@/components/fields';
-import { Button, Chip, InfoNote } from '@/components/ui';
+import { Button, Chip, InfoNote, ToggleRow } from '@/components/ui';
 import { WarningCircleIcon } from '@/components/icons';
 import { backend } from '@/lib/backend';
 import { applyFlightChange } from '@/lib/flight-change';
+import { alertPartner, notificationsSupported } from '@/lib/notifications';
 import { useAuth } from '@/state/auth';
+import { useGroups } from '@/state/social';
 import { colors, fonts, radius, space, touch, type } from '@/theme';
 
 const OFFSET_LABELS = ['Same day', 'Next day', '2 days later'];
@@ -45,6 +47,8 @@ const KIND_HELP: Record<FlightChangeKind, string> = {
 
 export default function FlightChange() {
   const { user } = useAuth();
+  const { partner } = useGroups();
+  const [tellPartner, setTellPartner] = useState(true);
   const params = useLocalSearchParams<{ id?: string; date?: string }>();
   const [flight, setFlight] = useState<Duty | null>(null);
   const [around, setAround] = useState<Duty[]>([]);
@@ -152,6 +156,8 @@ export default function FlightChange() {
     setSaving(true);
     try {
       await applyFlightChange(user.id, plan);
+      // After the roster is saved, so a failed alert never undoes the change. Best effort.
+      if (partner && notificationsSupported && tellPartner) void alertPartner('flight_changed', kind);
       setSaved(true);
     } catch (e) {
       Alert.alert('Could not save everything', `${e instanceof Error ? e.message : 'Please try again.'}\n\nSome of the change may have saved. Check the days on your roster, then try again if something is missing.`);
@@ -172,7 +178,11 @@ export default function FlightChange() {
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right', 'bottom']}>
         <ScrollView contentContainerStyle={styles.body}>
           <Text style={type.title} accessibilityRole="header">Saved</Text>
-          <Text style={type.body}>Your roster now shows the change, and the old version is kept in this flight&apos;s private note. Your groups and partner see your updated days the next time they open CrewJio. CrewJio does not send alerts.</Text>
+          <Text style={type.body}>
+            Your roster now shows the change, and the old version is kept in this flight&apos;s private note.
+            {' '}Your groups and partner see your updated days the next time they open CrewJio.
+            {partner && notificationsSupported && tellPartner ? ' Your partner was sent a short alert if they have alerts on.' : ''} Groups are never alerted.
+          </Text>
           <Text style={type.small}>If your airline changes it again, edit the flight once more. Importing your roster again replaces these changes, after asking you.</Text>
           <Button label="Tell my crew (share a message)" variant="outline" onPress={shareMessage} />
           <Button label="Done" onPress={() => router.back()} />
@@ -216,6 +226,9 @@ export default function FlightChange() {
                 </View>
               ) : null}
               <InfoNote icon={<WarningCircleIcon size={20} color={colors.muted} />}>CrewJio only records what you tell it. It cannot change your roster at the airline, and it does not know what crew control decides.</InfoNote>
+              {partner && notificationsSupported ? (
+                <ToggleRow title="Alert my partner" subtitle="A short notification, if they have alerts on. It says only that your roster changed, never the flight or the places." value={tellPartner} onChange={setTellPartner} />
+              ) : null}
               <Button label={saving ? 'Saving' : 'Save the change'} onPress={save} disabled={saving} />
             </>
           ) : (

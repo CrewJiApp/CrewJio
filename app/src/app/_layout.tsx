@@ -13,7 +13,8 @@ import { useEffect } from 'react';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { LaunchScreen } from '@/components/launch-screen';
-import { AuthProvider } from '@/state/auth';
+import { refreshNotificationRegistration, useNotificationTaps } from '@/lib/notifications';
+import { AuthProvider, useAuth } from '@/state/auth';
 import { OnboardingProvider } from '@/state/onboarding';
 import { colors } from '@/theme';
 
@@ -23,6 +24,16 @@ const navTheme = {
   ...DarkTheme,
   colors: { ...DarkTheme.colors, background: colors.night, card: colors.night, primary: colors.amber, text: colors.cloud },
 };
+
+/** Keeps this phone registered for alerts (if the person switched them on) and opens the right screen on a tap. */
+function NotificationEffects() {
+  const { user, profile } = useAuth();
+  useNotificationTaps(!!user && !!profile);
+  useEffect(() => {
+    if (user && profile) void refreshNotificationRegistration();
+  }, [user, profile]);
+  return null;
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -48,6 +59,7 @@ export default function RootLayout() {
         <OnboardingProvider>
           <LaunchScreen>
           <StatusBar style="light" />
+          <NotificationEffects />
           <Stack
             screenOptions={{
               headerShown: false,

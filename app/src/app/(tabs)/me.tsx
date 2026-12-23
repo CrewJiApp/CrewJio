@@ -2,14 +2,15 @@
 import Constants from 'expo-constants';
 import { AIRLINE_LABELS, FLEETS, ROLE_LABELS, ranksForRole } from '@crewjio/shared';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as WebBrowser from 'expo-web-browser';
-import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CaretRightIcon, PencilSimpleIcon, SignOutIcon, TrashIcon } from '@/components/icons';
 import { Button } from '@/components/ui';
 import { allowPreview } from '@/lib/config';
+import { notificationState, notificationsSupported, turnOffNotifications, turnOnNotifications, type NotificationState } from '@/lib/notifications';
 import { PRIVACY_URL, SUPPORT_EMAIL, SUPPORT_URL, TERMS_URL } from '@/lib/links';
 import { useAuth } from '@/state/auth';
 import { useOnboarding } from '@/state/onboarding';
@@ -23,7 +24,30 @@ export default function MeTab() {
   const { profile, demo, signOut, deleteAccount } = useAuth();
   const { edit, start } = useOnboarding();
   const [busy, setBusy] = useState(false);
+  const [alerts, setAlerts] = useState<NotificationState>('off');
+  useEffect(() => {
+    if (notificationsSupported) void notificationState().then(setAlerts, () => undefined);
+  }, []);
   if (!profile) return null;
+
+  const toggleAlerts = async (on: boolean) => {
+    if (!on) {
+      setAlerts('off');
+      await turnOffNotifications();
+      return;
+    }
+    if (alerts === 'blocked') {
+      Alert.alert('Alerts are off in Settings', 'To get alerts, turn on notifications for CrewJio in your phone\'s Settings.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+      ]);
+      return;
+    }
+    const result = await turnOnNotifications();
+    setAlerts(result === 'on' ? 'on' : result === 'blocked' ? 'blocked' : 'off');
+    if (result === 'blocked') Alert.alert('Alerts are off in Settings', 'To get alerts, turn on notifications for CrewJio in your phone\'s Settings.');
+    if (result === 'error') Alert.alert('Could not turn on alerts', 'Please try again in a moment.');
+  };
 
   const rank = ranksForRole(profile.role).find((r) => r.id === profile.rank);
   const rows: [string, string][] = profile.role === 'partner' ? [['Role', 'Not crew (partner, family or friend)']] : [
@@ -122,6 +146,29 @@ export default function MeTab() {
           {profile.role !== 'partner' ? <LinkRow label="Rest timer" onPress={() => router.push('/rest-timer')} /> : null}
         </View>
 
+        {notificationsSupported ? (
+          <>
+            <Text style={type.overline}>ALERTS</Text>
+            <View style={styles.card}>
+              <View style={styles.alertRow}>
+                <View style={styles.flex}>
+                  <Text style={type.bodyStrong}>Alerts from your partner</Text>
+                  <Text style={type.small}>A short alert when your partner’s roster changes or they connect. It never shows flights or places.</Text>
+                </View>
+                <Switch
+                  value={alerts === 'on'}
+                  onValueChange={(v) => void toggleAlerts(v)}
+                  trackColor={{ false: colors.border, true: colors.amber }}
+                  thumbColor={colors.cloud}
+                  ios_backgroundColor={colors.border}
+                  accessibilityLabel="Alerts from your partner"
+                />
+              </View>
+              {alerts === 'blocked' ? <Text style={type.small}>Turned off in your phone’s Settings.</Text> : null}
+            </View>
+          </>
+        ) : null}
+
         <View style={styles.card}>
           <LinkRow label="Privacy policy" onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} />
           <LinkRow label="Terms of use" onPress={() => WebBrowser.openBrowserAsync(TERMS_URL)} />
@@ -158,6 +205,7 @@ function initials(name: string): string {
 }
 
 const styles = StyleSheet.create({
+  alertRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56 },
   screen: { flex: 1, backgroundColor: colors.night },
   body: { padding: space.xl, gap: space.lg },
   flex: { flex: 1 },

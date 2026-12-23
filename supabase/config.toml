@@ -295,6 +295,15 @@ verify_jwt = false
 [functions.roster-import]
 verify_jwt = true
 
+# Tell my partner something changed: only signed-in people, and only their own partner.
+[functions.notify-partner]
+verify_jwt = true
+
+# Owner announcements to everyone with notifications on. Not for the app: it checks the
+# ANNOUNCE_SECRET secret itself, so the gateway must not require a user token.
+[functions.announce]
+verify_jwt = false
+
 # Delete my account: only signed-in people, and only their own account.
 [functions.delete-account]
 verify_jwt = true
