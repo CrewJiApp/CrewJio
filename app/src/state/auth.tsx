@@ -2,7 +2,7 @@
 // Real mode: Supabase Auth (Apple, Google, phone code, email code). Demo mode (no Supabase keys):
 // any sign-in button signs in a local demo user so the app can be tried without a backend.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Profile } from '@crewjio/shared';
+import { parseOfflineSession, type OfflineSession, type Profile } from '@crewjio/shared';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
@@ -14,6 +14,7 @@ import { backend, clearDemoData } from '@/lib/backend';
 import { turnOffNotifications } from '@/lib/notifications';
 import { clearDemoSocial } from '@/lib/social';
 import { supabase } from '@/lib/supabase';
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -46,6 +47,22 @@ interface AuthState {
 }
 
 const DEMO_USER_KEY = 'crewjio.demo.user';
+// Who is signed in, kept so the tools that need no internet still open without a connection. No token in it.
+const OFFLINE_KEY = 'crewjio.offline.session.v1';
+
+async function readOfflineSession(): Promise<OfflineSession | null> {
+  try {
+    const raw = await AsyncStorage.getItem(OFFLINE_KEY);
+    return raw ? parseOfflineSession(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeOfflineSession(user: AuthUser, profile: Profile | null) {
+  AsyncStorage.setItem(OFFLINE_KEY, JSON.stringify({ user: { id: user.id, suggestedName: user.suggestedName }, profile })).catch(() => {});
+}
+
 const DEMO_USER: AuthUser = { id: '00000000-0000-4000-8000-00000000d3a0', suggestedName: '' };
 
 /** Thrown when the user backs out of a sign-in sheet. Callers ignore it. */
@@ -65,14 +82,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Apple only shares the name on the very first sign-in, so keep it until onboarding uses it.
   const [appleName, setAppleName] = useState('');
 
-  const enter = useCallback(async (next: AuthUser | null) => {
+  const enter = useCallback(async (next: AuthUser | null, remembered?: Profile | null) => {
     if (!next) {
+      AsyncStorage.removeItem(OFFLINE_KEY).catch(() => {});
       setUser(null);
       setProfile(null);
       setStatus('signed_out');
       return;
     }
-    const loaded = await backend.loadProfile(next.id).catch(() => null);
+    let loaded: Profile | null;
+    try {
+      loaded = await backend.loadProfile(next.id);
+      if (supabase) writeOfflineSession(next, loaded);
+    } catch {
+      // No connection: use the profile this phone remembers, so the person is not sent back to onboarding.
+      loaded = remembered !== undefined ? remembered : ((await readOfflineSession())?.profile ?? null);
+    }
     setUser(next);
     setProfile(loaded);
     setStatus('signed_in');
@@ -89,12 +114,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     // If the saved sign-in cannot be checked (slow or no connection), show the welcome screen
     // after a few seconds instead of a blank one. A late answer still signs the person in.
-    const giveUp = setTimeout(() => setStatus((s) => (s === 'loading' ? 'signed_out' : s)), 8000);
+    // With no connection at all, a phone that was signed in opens with what it remembers instead.
+    const giveUp = setTimeout(() => {
+      readOfflineSession().then((saved) => {
+        if (saved) void enter(saved.user, saved.profile);
+        else setStatus((s) => (s === 'loading' ? 'signed_out' : s));
+      });
+    }, 8000);
     supabase.auth
       .getSession()
-      .then(({ data }) => {
+      .then(async ({ data, error }) => {
         const u = data.session?.user;
-        return enter(u ? { id: u.id, suggestedName: nameFromMetadata(u.user_metadata) } : null);
+        if (u) return enter({ id: u.id, suggestedName: nameFromMetadata(u.user_metadata) });
+        // The saved sign-in could not be renewed because there is no connection (flight mode, in the air):
+        // stay signed in. A sign-in the server really refused is a different error and signs out below.
+        if (error && isAuthRetryableFetchError(error)) {
+          const saved = await readOfflineSession();
+          if (saved) return enter(saved.user, saved.profile);
+        }
+        return enter(null);
       })
       .catch(() => enter(null))
       .finally(() => clearTimeout(giveUp));
@@ -212,6 +250,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       async saveProfile(next) {
         await backend.saveProfile(next);
+        if (db && user) writeOfflineSession(user, next);
         setProfile(next);
       },
     };

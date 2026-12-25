@@ -1,5 +1,5 @@
 // My Roster (mockups 10 crew, 11 pilot): month calendar, the next duty, and a legend.
-import { CREW_RANKS, PILOT_RANKS, monthName, nextDuty, routePlaces, todayInSingapore, type IsoDate } from '@crewjio/shared';
+import { CREW_RANKS, PILOT_RANKS, monthName, busyTagsIn, nextDuty, routePlaces, todayInSingapore, type IsoDate } from '@crewjio/shared';
 import { router } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -36,6 +36,7 @@ export default function RosterScreen() {
   const pilot = role === 'pilot';
   const partner = role === 'partner';
   const next = nextDuty(today, duties, holidays);
+  const busyTags = useMemo(() => busyTagsIn(duties), [duties]);
   const monthPrefix = `${ym.year}-${String(ym.month).padStart(2, '0')}`;
   const hasThisMonth = duties.some((d) => d.date.startsWith(monthPrefix)) || holidays.some((h) => h.startDate.slice(0, 7) <= monthPrefix && h.endDate.slice(0, 7) >= monthPrefix);
   const shift = (by: number) =>
@@ -101,7 +102,7 @@ export default function RosterScreen() {
         ) : null}
 
         <RosterCalendar year={ym.year} month={ym.month} today={today} duties={duties} holidays={holidays} onPressDay={openDay} />
-        <Legend role={role} />
+        <Legend role={role} tags={busyTags} />
         <Pressable
           onPress={() => setPicking((v) => !v)}
           accessibilityRole="button"
@@ -110,7 +111,7 @@ export default function RosterScreen() {
           style={({ pressed }) => [styles.coloursBtn, pressed && { opacity: 0.7 }]}>
           <Text style={[type.small, { color: colors.amber }]}>{picking ? 'Done' : 'Calendar colours'}</Text>
         </Pressable>
-        {picking ? <CalendarColourPicker role={role} /> : null}
+        {picking ? <CalendarColourPicker role={role} tags={busyTags} /> : null}
 
         {error ? (
           <View style={styles.errorCard}>

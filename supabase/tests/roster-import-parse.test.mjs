@@ -144,3 +144,12 @@ test('Scoot rows keep stdNextDay only on a real departure time, and the prompt k
   assert.ok(SYSTEM_PROMPT.includes('⁺¹') && SYSTEM_PROMPT.includes('stdNextDay'));
   assert.ok('stdNextDay' in TOOL.input_schema.properties.rows.items.properties);
 });
+
+test('the prompt describes the flight deck Crew Roster Report and keeps its tables and names out', () => {
+  assert.match(SYSTEM_PROMPT, /FLIGHT DECK "Crew Roster Report"/);
+  assert.match(SYSTEM_PROMPT, /03Dec26/);
+  assert.match(SYSTEM_PROMPT, /no flight number and only the arrival time/);
+  assert.match(SYSTEM_PROMPT, /Never return staff numbers, names or hotel phone numbers/);
+  // Nothing new can leave the phone: the tool still takes only the same fields.
+  assert.deepEqual(Object.keys(TOOL.input_schema.properties.rows.items.properties).sort(), ['date', 'duty', 'flight', 'highlight', 'rpt', 'sector', 'staNextDay', 'std', 'sta', 'stdNextDay'].sort());
+});

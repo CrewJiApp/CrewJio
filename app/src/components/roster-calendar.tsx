@@ -1,5 +1,5 @@
 // Month calendar for My Roster (mockups 10, 11): one tappable cell per day with a short code.
-import { colourKey, dayBadge, monthGrid, type ColourKey, type DayTone, type Holiday, type IsoDate, type NewDuty, type Role } from '@crewjio/shared';
+import { busyTagOn, colourKey, dayBadge, monthGrid, tagKey, type ColourKey, type DayTone, type Holiday, type IsoDate, type NewDuty, type Role } from '@crewjio/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { cellStyle, useCalendarColours } from '@/lib/calendar-colours';
@@ -52,7 +52,7 @@ export function RosterCalendar({
             if (!date) return <View key={i} style={styles.cell} />;
             const badge = dayBadge(date, duties, holidays);
             const key = colourKey(badge);
-            const tone = key ? cellStyle(key, picks) : TONE_STYLE.empty;
+            const tone = key ? cellStyle(key, picks, key === 'busy' ? busyTagOn(date, duties, holidays) : null) : TONE_STYLE.empty;
             const isToday = date === today;
             const toConfirm = duties.some((d) => d.date === date && d.needsReview);
             return (
@@ -91,7 +91,7 @@ const LEGEND_WORDS: Record<ColourKey, string> = {
   off: 'Off',
 };
 
-export function Legend({ role }: { role: Role }) {
+export function Legend({ role, tags = [] }: { role: Role; tags?: string[] }) {
   const { picks } = useCalendarColours();
   const items: [ColourKey, string][] =
     role === 'partner'
@@ -101,6 +101,8 @@ export function Legend({ role }: { role: Role }) {
           ['off', 'Free'],
         ]
       : (Object.keys(LEGEND_WORDS) as ColourKey[]).map((k) => [k, role === 'pilot' && k === 'training' ? 'Sim / ground' : role === 'pilot' && k === 'standby' ? 'Reserve' : LEGEND_WORDS[k]]);
+  // A tag with its own colour (Working, Gym...) gets its own legend entry.
+  const tagged = tags.filter((t) => picks[tagKey(t)]);
   return (
     <View style={styles.legend}>
       {items.map(([key, label]) => {
@@ -109,6 +111,15 @@ export function Legend({ role }: { role: Role }) {
           <View key={key} style={styles.legendItem}>
             <View style={[styles.swatch, { backgroundColor: look.bg, borderColor: look.border }]} />
             <Text style={styles.legendText}>{label}</Text>
+          </View>
+        );
+      })}
+      {tagged.map((t) => {
+        const look = cellStyle('busy', picks, t);
+        return (
+          <View key={t} style={styles.legendItem}>
+            <View style={[styles.swatch, { backgroundColor: look.bg, borderColor: look.border }]} />
+            <Text style={styles.legendText}>{t}</Text>
           </View>
         );
       })}

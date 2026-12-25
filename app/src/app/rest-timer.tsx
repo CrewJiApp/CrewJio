@@ -55,6 +55,8 @@ export default function RestTimer() {
         if (alive && city) {
           setStationKey(cityKey(city));
           setFromRoster(city);
+          // Remember it, so with no connection (in flight) the timer still opens on the last layover city.
+          AsyncStorage.setItem(KEY, cityKey(city)).catch(() => {});
         }
       } catch {
         // The roster could not be read: keep the city picked last time.
@@ -94,6 +96,7 @@ export default function RestTimer() {
           Rest timer
         </Text>
 
+        <Text style={type.small}>Works without internet or Wi-Fi. Your phone’s own clock keeps the time.</Text>
         {fromRoster && fromRoster.code === station.code ? <Text style={type.small}>Set from your roster: {fromRoster.city}, {fromRoster.country}. Tap Change to pick another city.</Text> : null}
         <ClockCard label="SINGAPORE" sub="SG time" ms={now} tz={HOME_ZONE} />
         <ClockCard

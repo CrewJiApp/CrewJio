@@ -1,7 +1,7 @@
 {
  "meta": {
   "source": "CM_ROSTER_CODES_24JUN21.pdf",
-  "count": 1089,
+  "count": 1094,
   "categories": [
    "busy",
    "flight",
@@ -7643,6 +7643,41 @@
    "category": "off",
    "friendsSee": "Off",
    "blocksMatching": false,
+   "swappable": false
+  },
+  "LOFF": {
+   "description": "LOOSE OFF (DAY OFF)",
+   "category": "off",
+   "friendsSee": "Off",
+   "blocksMatching": false,
+   "swappable": false
+  },
+  "FDO": {
+   "description": "FIXED DAY OFF",
+   "category": "off",
+   "friendsSee": "Off",
+   "blocksMatching": false,
+   "swappable": false
+  },
+  "OFFNF": {
+   "description": "OFF NO FLY",
+   "category": "off",
+   "friendsSee": "Off",
+   "blocksMatching": false,
+   "swappable": false
+  },
+  "EBT1D1": {
+   "description": "EBT 1 - DAY 1 (EVIDENCE BASED TRAINING)",
+   "category": "training",
+   "friendsSee": "Training",
+   "blocksMatching": true,
+   "swappable": true
+  },
+  "GPML": {
+   "description": "Government Paid Maternity Leave",
+   "category": "private",
+   "friendsSee": "Unavailable",
+   "blocksMatching": true,
    "swappable": false
   }
  }

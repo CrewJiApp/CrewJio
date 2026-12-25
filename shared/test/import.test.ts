@@ -7,6 +7,7 @@ import expected from '../../samples/nov-2026-days.json';
 import { sanitizeRows } from '../../supabase/functions/roster-import/parse';
 import {
   classifyPersonDays,
+  dayBadge,
   finalDuties,
   hasUnresolved,
   importLabel,
@@ -272,5 +273,92 @@ describe('what was read, in words', () => {
     expect(importBreakdown(duties)).toBe('2 flights, 1 layover day, 2 days off, 1 standby or reserve, 1 training day');
     expect(importBreakdown([])).toBe('');
     expect(importBreakdown(duties.slice(0, 1))).toBe('1 flight');
+  });
+});
+
+// A flight deck "Crew Roster Report" (December 2026, an SQ first officer on the A350 and the 359): the
+// continuation row of a flight has no flight number, a standby can sit on a layover, travel as a
+// passenger home from Barcelona is a flight in the air, and EBT training prints one row per session.
+const pilotDecember = [
+  { date: '2026-12-01', duty: 'ATDO', sector: 'SIN' },
+  { date: '2026-12-03', duty: 'FLY', flight: 'SQ245', sector: 'SIN-BNE', rpt: '0855', std: '0956', sta: '1920' },
+  { date: '2026-12-03', duty: 'LO', sector: 'BNE' },
+  { date: '2026-12-04', duty: 'LO', sector: 'BNE' },
+  { date: '2026-12-04', duty: 'STBY', sector: 'BNE', rpt: '1330', std: '1330', sta: '1630' },
+  { date: '2026-12-04', duty: 'STBY', sector: 'BNE', rpt: '1700', std: '1700', sta: '2000' },
+  { date: '2026-12-04', duty: 'FLY', flight: 'SQ246', sector: 'BNE-SIN', rpt: '2225', std: '2342' },
+  { date: '2026-12-05', duty: 'FLY', sector: 'BNE-SIN', sta: '0551' },
+  { date: '2026-12-07', duty: 'FLY', flight: 'SQ388', sector: 'SIN-BCN', rpt: '2230', std: '2329' },
+  { date: '2026-12-08', duty: 'FLY', sector: 'SIN-BCN', sta: '0655' },
+  { date: '2026-12-08', duty: 'LO', sector: 'BCN' },
+  { date: '2026-12-09', duty: 'LO', sector: 'BCN' },
+  { date: '2026-12-10', duty: 'LO', sector: 'BCN' },
+  { date: '2026-12-10', duty: 'TVL', flight: 'SQ387', sector: 'BCN-SIN', rpt: '1135', std: '1517' },
+  { date: '2026-12-11', duty: 'TVL', sector: 'BCN-SIN', sta: '1011' },
+  { date: '2026-12-12', duty: 'ATDO', sector: 'SIN' },
+  { date: '2026-12-14', duty: 'LOFF', sector: 'SIN' },
+  { date: '2026-12-15', duty: 'FLY', flight: 'SQ952', sector: 'SIN-CGK', rpt: '0640', std: '0752', sta: '0830' },
+  { date: '2026-12-15', duty: 'FLY', flight: 'SQ955', sector: 'CGK-SIN', std: '0927', sta: '1159' },
+  { date: '2026-12-16', duty: 'FLY', flight: 'SQ312', sector: 'SIN-LGW', rpt: '2255', std: '2357' },
+  { date: '2026-12-17', duty: 'FLY', sector: 'SIN-LGW', sta: '0712' },
+  { date: '2026-12-17', duty: 'LO', sector: 'LGW' },
+  { date: '2026-12-18', duty: 'STBY', sector: 'LGW', rpt: '0845', std: '0845', sta: '1100' },
+  { date: '2026-12-19', duty: 'FLY', flight: 'SQ309', sector: 'LGW-SIN', rpt: '0820', std: '0920' },
+  { date: '2026-12-20', duty: 'FLY', sector: 'LGW-SIN', sta: '0617' },
+  { date: '2026-12-23', duty: 'EBT1D1', sector: 'SIN', rpt: '1400', std: '1500', sta: '1900' },
+  { date: '2026-12-24', duty: 'MCFP', sector: 'SIN' },
+  { date: '2026-12-25', duty: 'FLY', flight: 'SQ712', sector: 'SIN-BKK', rpt: '1425', std: '1525', sta: '1700' },
+  { date: '2026-12-25', duty: 'FLY', flight: 'SQ711', sector: 'BKK-SIN', std: '1810', sta: '2140' },
+  { date: '2026-12-27', duty: 'AALV', sector: 'SIN' },
+  { date: '2026-12-31', duty: 'FLY', flight: 'SQ632', sector: 'SIN-HND', rpt: '0705', std: '0805', sta: '1535' },
+  { date: '2026-12-31', duty: 'LO', sector: 'HND' },
+];
+
+describe('a flight deck roster (December 2026)', () => {
+  // The reader repeats the same four EBT rows: sanitizeRows drops the repeats.
+  const { rows, dropped } = sanitizeRows([...pilotDecember, pilotDecember.find((r) => r.duty === 'EBT1D1')!, pilotDecember.find((r) => r.duty === 'EBT1D1')!]);
+  const duties = rowsToDuties(rows as RosterRow[]);
+  const leg = (flight: string) => duties.find((d) => d.flightNumber === flight)!;
+  const on = (date: string, code: string) => duties.find((d) => d.date === date && d.code === code)!;
+
+  it('knows every code on the roster, so nothing needs a look', () => {
+    expect(dropped).toBe(2);
+    expect(duties.some((d) => d.needsReview)).toBe(false);
+    expect(on('2026-12-14', 'LOFF').category).toBe('off');
+    expect(on('2026-12-01', 'ATDO').category).toBe('off');
+    expect(on('2026-12-27', 'AALV').category).toBe('leave');
+    expect(on('2026-12-24', 'MCFP')).toMatchObject({ category: 'private', friendsLabel: 'Unavailable' });
+    expect(on('2026-12-23', 'EBT1D1')).toMatchObject({ category: 'training', kind: 'training', reportTime: '1400', arriveTime: '1900' });
+  });
+
+  it('joins a flight with its second row, which has no flight number', () => {
+    expect(leg('SQ 246')).toMatchObject({ date: '2026-12-04', reportTime: '2225', departTime: '2342', arriveTime: '0551', arriveDate: '2026-12-05' });
+    expect(leg('SQ 388')).toMatchObject({ date: '2026-12-07', arriveTime: '0655', arriveDate: '2026-12-08' });
+    expect(leg('SQ 312')).toMatchObject({ date: '2026-12-16', arriveTime: '0712', arriveDate: '2026-12-17' });
+    expect(duties.filter((d) => d.kind === 'flight')).toHaveLength(11);
+  });
+
+  it('keeps same-day landings and a second flight with no report time', () => {
+    expect(leg('SQ 245')).toMatchObject({ arriveTime: '1920', arriveDate: null });
+    expect(leg('SQ 955')).toMatchObject({ reportTime: null, departTime: '0927', arriveTime: '1159', arriveDate: null });
+    expect(leg('SQ 711')).toMatchObject({ reportTime: null, arriveDate: null });
+  });
+
+  it('travels home as a passenger is a flight in the air that lands on the 11th', () => {
+    expect(leg('SQ 387')).toMatchObject({ kind: 'flight', category: 'flight', code: 'TVL', date: '2026-12-10', sector: 'BCN-SIN', departTime: '1517', arriveTime: '1011', arriveDate: '2026-12-11' });
+    expect(dayBadge('2026-12-11', duties, [])).toMatchObject({ tone: 'flight', code: 'SIN' });
+  });
+
+  it('a standby on a layover keeps the airport and its hours', () => {
+    expect(duties.filter((d) => d.kind === 'standby' && d.date === '2026-12-04').map((d) => [d.sector, d.reportTime, d.arriveTime])).toEqual([
+      ['BNE', '1330', '1630'],
+      ['BNE', '1700', '2000'],
+    ]);
+    expect(on('2026-12-18', 'STBY')).toMatchObject({ sector: 'LGW', reportTime: '0845', arriveTime: '1100' });
+  });
+
+  it('travel by road with no flight number stays Busy', () => {
+    const road = rowsToDuties([{ date: '2026-12-02', duty: 'TVL', sector: 'SIN' }]);
+    expect(road[0]).toMatchObject({ kind: 'other', category: 'busy' });
   });
 });

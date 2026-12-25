@@ -25,7 +25,9 @@ export function useRoster(from: IsoDate, to: IsoDate) {
       setRoster(await backend.loadRoster(user.id, from, to));
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load your roster.');
+      const message = e instanceof Error ? e.message : '';
+      // No connection (flight mode, in the air): say so, and point to the tools that work without one.
+      setError(/network|fetch|offline|internet|failed to/i.test(message) ? 'No internet right now. The rest timer, world clock and get ready planner in Me work without it.' : message || 'Could not load your roster.');
     } finally {
       setLoading(false);
     }

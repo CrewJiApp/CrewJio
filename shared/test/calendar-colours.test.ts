@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLOUR_KEYS, colourKey, dayBadge, type NewDuty } from '../src';
+import { COLOUR_KEYS, busyTagOn, busyTagsIn, colourKey, dayBadge, tagKey, type NewDuty } from '../src';
 
 const duty = (over: Partial<NewDuty>): NewDuty =>
   ({ date: '2027-01-10', kind: 'flight', category: 'flight', code: null, friendsLabel: null, flightNumber: null, sector: 'SIN-NRT', reportTime: null, departTime: null, arriveTime: null, arriveDate: null, note: null, source: 'manual', needsReview: false, ...over }) as NewDuty;
@@ -27,5 +27,33 @@ describe('calendar colour keys', () => {
     expect(colourKey(dayBadge('2027-01-10', [duty({ kind: 'other', category: 'busy', code: null, friendsLabel: 'Working', sector: null })], []))).toBe('busy');
     expect(colourKey(dayBadge('2027-01-10', [], []))).toBeNull();
     expect(new Set(COLOUR_KEYS).size).toBe(8);
+  });
+});
+
+describe('work and busy tags', () => {
+  const tagged = (label: string | null, over: Partial<NewDuty> = {}) => duty({ kind: 'other', category: 'busy', code: null, friendsLabel: label, sector: null, ...over });
+
+  it('finds the tag of a day, whatever case or spacing it was typed in', () => {
+    expect(busyTagOn('2027-01-10', [tagged('Working')], [])).toBe('Working');
+    expect(busyTagOn('2027-01-10', [tagged('Gym class')], [])).toBe('Gym class');
+    expect(busyTagOn('2027-01-10', [tagged(null)], [])).toBe('Busy');
+    expect(tagKey(' Gym   Class ')).toBe(tagKey('gym class'));
+    expect(tagKey('Gym')).toBe('tag:gym');
+  });
+
+  it('a busy period typed as a date range is Busy', () => {
+    expect(busyTagOn('2027-01-11', [], [{ kind: 'busy_personal', startDate: '2027-01-10', endDate: '2027-01-12' }])).toBe('Busy');
+  });
+
+  it('has no tag on other days, or on a day with a roster code, so private codes cannot be told apart by colour', () => {
+    expect(busyTagOn('2027-01-10', [duty({})], [])).toBeNull();
+    expect(busyTagOn('2027-01-10', [], [])).toBeNull();
+    expect(busyTagOn('2027-01-10', [tagged('Busy', { code: 'ZZ99', needsReview: true })], [])).toBeNull();
+    expect(busyTagOn('2027-01-10', [tagged('Unavailable', { category: 'private', code: 'MCFP' })], [])).toBeNull();
+  });
+
+  it('lists the tags in use, Working and Busy first', () => {
+    const list = busyTagsIn([tagged('Gym'), tagged('Busy'), tagged('gym'), tagged('Working'), tagged('Dinner'), tagged('Busy', { code: 'ZZ99' }), duty({})]);
+    expect(list).toEqual(['Working', 'Busy', 'Gym', 'Dinner']);
   });
 });

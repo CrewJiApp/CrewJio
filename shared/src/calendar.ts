@@ -166,3 +166,39 @@ export function colourKey(badge: DayBadge): ColourKey | null {
       return null;
   }
 }
+
+/** Prefix of a colour pick for one work or busy tag ("tag:working", "tag:gym"). */
+export const TAG_KEY_PREFIX = 'tag:';
+
+/** The colour-pick key for a work or busy tag: lower case, spaces collapsed. "Gym  class" and "gym class" are the same tag. */
+export function tagKey(label: string): string {
+  return `${TAG_KEY_PREFIX}${label.trim().replace(/\s+/g, ' ').toLowerCase()}`;
+}
+
+type TagDutyLike = Pick<NewDuty, 'date' | 'kind'> & Partial<Pick<NewDuty, 'category' | 'code' | 'friendsLabel'>>;
+
+/**
+ * The tag on a work or busy day ("Working", "Busy", or the person's own like "Gym"), so each tag can have its
+ * own colour. Null for any other kind of day, and for a day with a roster code (private codes and codes the app
+ * did not know are Busy, and nobody should be able to tell them apart by colour).
+ */
+export function busyTagOn(date: IsoDate, duties: TagDutyLike[], holidays: HolidayLike[]): string | null {
+  const badge = dayBadge(date, duties as DutyLike[], holidays);
+  if (colourKey(badge) !== 'busy') return null;
+  if (badge.tone === 'leave') return 'Busy';
+  const busy = duties.find((d) => d.date === date && d.kind === 'other');
+  if (!busy || busy.code || busy.category === 'private') return null;
+  return busy.friendsLabel?.trim() || 'Busy';
+}
+
+/** Every work or busy tag in use on a roster, "Working" and "Busy" first, then the person's own in the order met. */
+export function busyTagsIn(duties: TagDutyLike[]): string[] {
+  const seen = new Map<string, string>();
+  for (const d of duties) {
+    if (d.kind !== 'other' || d.code || d.category === 'private' || (d.category && d.category !== 'busy')) continue;
+    const label = d.friendsLabel?.trim() || 'Busy';
+    if (!seen.has(tagKey(label))) seen.set(tagKey(label), label);
+  }
+  const first = ['Working', 'Busy'].filter((t) => seen.has(tagKey(t)));
+  return [...first, ...[...seen.values()].filter((t) => !first.includes(t))];
+}

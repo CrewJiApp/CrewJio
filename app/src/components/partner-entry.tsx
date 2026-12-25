@@ -1,6 +1,7 @@
 // The Add sheet for people who are not crew: copy the phone calendar, or add work / busy time,
 // a free day, or a holiday. Hours matter: busy until 18:00 still leaves the evening free.
 import { MAX_TAG_LENGTH, DutyInputError, buildBusyDays, buildLeave, buildOffDuty, type BusyLabel, type IsoDate } from '@crewjio/shared';
+import { MAX_SAVED_TAGS, TAGS_KEY, loadSavedTags } from '@/lib/busy-tags';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useState, type MutableRefObject } from 'react';
@@ -16,8 +17,6 @@ import { colors, fonts, radius, space, touch, type } from '@/theme';
 type Tab = 'busy' | 'free' | 'away';
 type AwayKind = 'holiday' | 'busy_personal';
 
-const TAGS_KEY = 'crewjio.busy.tags.v1';
-const MAX_SAVED_TAGS = 8;
 const NEW_TAG = '\u0000new';
 
 export function PartnerEntryForm({ userId, startDate, saverRef }: { userId: string; startDate: IsoDate; saverRef: MutableRefObject<Saver | null> }) {
@@ -27,12 +26,7 @@ export function PartnerEntryForm({ userId, startDate, saverRef }: { userId: stri
   const [savedTags, setSavedTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState('');
   useEffect(() => {
-    AsyncStorage.getItem(TAGS_KEY)
-      .then((raw) => {
-        const v = raw ? (JSON.parse(raw) as unknown) : [];
-        if (Array.isArray(v)) setSavedTags(v.filter((t): t is string => typeof t === 'string').slice(0, MAX_SAVED_TAGS));
-      })
-      .catch(() => {});
+    loadSavedTags().then(setSavedTags);
   }, []);
   const rememberTag = (tag: string) => {
     const next = [tag, ...savedTags.filter((t) => t.toLowerCase() !== tag.toLowerCase())].slice(0, MAX_SAVED_TAGS);

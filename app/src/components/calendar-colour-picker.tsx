@@ -1,8 +1,10 @@
 // "Colours" panel under the roster calendar: one row per kind of day (flights, training, AL...),
 // each with a row of colours to pick from. Picks are saved on this phone only.
-import { COLOUR_KEYS, type ColourKey, type Role } from '@crewjio/shared';
+import { COLOUR_KEYS, tagKey, type ColourKey, type Role } from '@crewjio/shared';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { loadSavedTags } from '@/lib/busy-tags';
 import { CALENDAR_PALETTE, COLOUR_LABELS, DEFAULT_CELL, cellStyle, useCalendarColours } from '@/lib/calendar-colours';
 import { colors, fonts, radius, space, touch, type } from '@/theme';
 
@@ -11,44 +13,75 @@ export function coloursFor(role: Role): ColourKey[] {
   return role === 'partner' ? ['busy', 'holiday', 'off'] : COLOUR_KEYS;
 }
 
-export function CalendarColourPicker({ role }: { role: Role }) {
-  const { picks, pick, reset } = useCalendarColours();
+/** One row of colours: a label, the standard look, and the palette. */
+function SwatchGroup({ label, pickKey, standard, preview, standardLabel }: { label: string; pickKey: string; standard: { bg: string; border: string }; preview: { bg: string; border: string }; standardLabel?: string }) {
+  const { picks, pick } = useCalendarColours();
+  return (
+    <View style={styles.group} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <View style={styles.labelRow}>
+        <View style={[styles.preview, { backgroundColor: preview.bg, borderColor: preview.border }]} />
+        <Text style={styles.label}>{label}</Text>
+      </View>
+      <View style={styles.swatches}>
+        <Pressable
+          onPress={() => pick(pickKey, null)}
+          accessibilityRole="radio"
+          accessibilityState={{ selected: !picks[pickKey] }}
+          accessibilityLabel={`${label}: ${standardLabel ?? 'standard colour'}`}
+          style={styles.hit}>
+          <View style={[styles.swatch, { backgroundColor: standard.bg, borderColor: standard.border }, !picks[pickKey] && styles.on]}>
+            <Text style={styles.std}>Std</Text>
+          </View>
+        </Pressable>
+        {CALENDAR_PALETTE.map((c) => (
+          <Pressable
+            key={c.hex}
+            onPress={() => pick(pickKey, c.hex)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: picks[pickKey] === c.hex }}
+            accessibilityLabel={`${label}: ${c.name}`}
+            style={styles.hit}>
+            <View style={[styles.swatch, { backgroundColor: c.hex, borderColor: c.hex }, picks[pickKey] === c.hex && styles.on]} />
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * `tags` are the work and busy tags found on the roster being shown. Working, Busy and the person's own
+ * saved tags (Gym, Dinner...) are always offered, so a colour can be chosen before the first one is added.
+ */
+export function CalendarColourPicker({ role, tags = [] }: { role: Role; tags?: string[] }) {
+  const { picks, reset } = useCalendarColours();
   const keys = coloursFor(role);
-  const anyPicked = keys.some((k) => picks[k]);
+  const [saved, setSaved] = useState<string[]>([]);
+  useEffect(() => {
+    loadSavedTags().then(setSaved);
+  }, []);
+  const allTags = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const t of ['Working', 'Busy', ...tags, ...saved]) if (!out.has(tagKey(t))) out.set(tagKey(t), t);
+    return [...out.values()];
+  }, [tags, saved]);
+  const anyPicked = keys.some((k) => picks[k]) || allTags.some((t) => picks[tagKey(t)]);
   return (
     <View style={styles.box}>
       <Text style={type.small}>Pick a colour for each kind of day. It only changes your own calendar, on this phone.</Text>
       {keys.map((key) => {
         const current = cellStyle(key, picks);
         return (
-          <View key={key} style={styles.group} accessibilityRole="radiogroup" accessibilityLabel={COLOUR_LABELS[key]}>
-            <View style={styles.labelRow}>
-              <View style={[styles.preview, { backgroundColor: current.bg, borderColor: current.border }]} />
-              <Text style={styles.label}>{COLOUR_LABELS[key]}</Text>
-            </View>
-            <View style={styles.swatches}>
-              <Pressable
-                onPress={() => pick(key, null)}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: !picks[key] }}
-                accessibilityLabel={`${COLOUR_LABELS[key]}: standard colour`}
-                style={styles.hit}>
-                <View style={[styles.swatch, { backgroundColor: DEFAULT_CELL[key].bg, borderColor: DEFAULT_CELL[key].border }, !picks[key] && styles.on]}>
-                  <Text style={styles.std}>Std</Text>
-                </View>
-              </Pressable>
-              {CALENDAR_PALETTE.map((c) => (
-                <Pressable
-                  key={c.hex}
-                  onPress={() => pick(key, c.hex)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: picks[key] === c.hex }}
-                  accessibilityLabel={`${COLOUR_LABELS[key]}: ${c.name}`}
-                  style={styles.hit}>
-                  <View style={[styles.swatch, { backgroundColor: c.hex, borderColor: c.hex }, picks[key] === c.hex && styles.on]} />
-                </Pressable>
-              ))}
-            </View>
+          <View key={key}>
+            <SwatchGroup label={COLOUR_LABELS[key]} pickKey={key} standard={DEFAULT_CELL[key]} preview={current} />
+            {key === 'busy' ? (
+              <View style={styles.tags}>
+                <Text style={type.small}>Or give each tag its own colour, so work, the gym and dinner look different. A tag with no colour uses the one above.</Text>
+                {allTags.map((t) => (
+                  <SwatchGroup key={t} label={t} pickKey={tagKey(t)} standard={current} preview={cellStyle('busy', picks, t)} standardLabel="same as other busy days" />
+                ))}
+              </View>
+            ) : null}
           </View>
         );
       })}
@@ -74,4 +107,5 @@ const styles = StyleSheet.create({
   on: { borderColor: colors.cloud, borderWidth: 3 },
   std: { fontFamily: fonts.medium, fontSize: 9, color: colors.muted },
   reset: { minHeight: touch, justifyContent: 'center' },
+  tags: { marginLeft: space.md, paddingLeft: space.md, borderLeftWidth: 2, borderLeftColor: colors.border, gap: 2, marginTop: space.sm },
 });

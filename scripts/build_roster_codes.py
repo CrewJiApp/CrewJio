@@ -70,6 +70,12 @@ EXTRA = {
     "DS24": ("CABIN CREW STANDBY AT PLANNED 24 HRS 0000-2359H", "standby", "Standby", True, True),
     "OOFF": ("OVERSEA OFF", "layover", "Away (layover)", True, False),
     "OFFU": ("24 HOURS NON-ANR OFF DAY", "off", "Off", False, False),
+    # Flight deck (pilot) roster codes: a Crew Roster Report (December 2026) and the airline's flight deck code list.
+    "LOFF": ("LOOSE OFF (DAY OFF)", "off", "Off", False, False),
+    "FDO": ("FIXED DAY OFF", "off", "Off", False, False),
+    "OFFNF": ("OFF NO FLY", "off", "Off", False, False),
+    "EBT1D1": ("EBT 1 - DAY 1 (EVIDENCE BASED TRAINING)", "training", "Training", True, True),
+    "GPML": ("Government Paid Maternity Leave", "private", "Unavailable", True, False),
 }
 for code, (desc, cat, friends, blocks, swappable) in EXTRA.items():
     result[code] = {"description": desc, "category": cat, "friendsSee": friends,

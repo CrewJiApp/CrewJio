@@ -89,14 +89,19 @@ export function rowsToDuties(rows: RosterRow[]): NewDuty[] {
       row.sta &&
       prev.code === code &&
       addDays(prev.date, 1) === row.date &&
-      (code !== 'FLY' || (prev.flightNumber === normaliseFlight(row.flight) && prev.sector === sector));
+      // A flight's second row may leave the flight number blank (the flight deck roster does), so only a
+      // different printed number or sector rules it out.
+      (prev.kind !== 'flight' || ((!row.flight || prev.flightNumber === normaliseFlight(row.flight)) && prev.sector === sector));
     if (continues) {
       prev.arriveTime = time(row.sta);
       prev.arriveDate = row.date;
       continue;
     }
 
-    const category: CodeCategory = known?.category ?? 'busy';
+    // Travel with a flight number and a route (positioning home, deadheading) is a real flight in the air:
+    // the person lands somewhere and is tired, so it is stored as a flight. Travel by road stays Busy.
+    const deadhead = code === 'TVL' && !!normaliseFlight(row.flight) && !!sector?.includes('-');
+    const category: CodeCategory = deadhead ? 'flight' : (known?.category ?? 'busy');
     const isFlight = category === 'flight';
     const timed = category === 'standby' || category === 'reserve' || category === 'training';
     // A standby or reserve row with no times uses the hours its code states (SS60 is 06:00 to
@@ -114,7 +119,7 @@ export function rowsToDuties(rows: RosterRow[]): NewDuty[] {
       kind: CATEGORY_KIND[category],
       category,
       code,
-      friendsLabel: known ? friendsLabel(known) : 'Busy',
+      friendsLabel: deadhead ? 'Flying' : known ? friendsLabel(known) : 'Busy',
       flightNumber: isFlight ? normaliseFlight(row.flight) : null,
       sector,
       reportTime: isFlight ? time(row.rpt) : timed ? (stated?.start ?? time(row.rpt ?? row.std)) : null,

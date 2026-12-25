@@ -118,6 +118,7 @@ export default function DayScreen() {
             key={h.id}
             tone="leave"
             colour={h.kind === 'holiday' ? 'holiday' : h.kind === 'reservist' ? 'reservist' : h.kind === 'busy_personal' ? 'busy' : 'annual_leave'}
+            tag={h.kind === 'busy_personal' ? 'Busy' : null}
             title={HOLIDAY_LABELS[h.kind]}
             detail={[leaveRange(h), h.note].filter(Boolean).join(' · ')}
             busy={busy === h.id}
@@ -145,6 +146,7 @@ export default function DayScreen() {
               key={d.id}
               tone={info.tone}
               colour={info.colour}
+              tag={d.kind === 'other' && !d.code && d.category !== 'private' ? d.friendsLabel : null}
               title={info.title}
               detail={info.detail}
               mono={info.mono}
@@ -167,6 +169,7 @@ export default function DayScreen() {
 function Row({
   tone,
   colour,
+  tag,
   title,
   detail,
   mono,
@@ -180,6 +183,8 @@ function Row({
   tone: keyof typeof TONE_STYLE;
   /** Which of the person's own calendar colours this row uses; leave rows say which kind. */
   colour?: ColourKey;
+  /** The work or busy tag (Working, Gym...) when this row has one: it can have its own colour. */
+  tag?: string | null;
   title: string;
   detail: string | null;
   mono?: boolean;
@@ -196,7 +201,7 @@ function Row({
 }) {
   const { picks } = useCalendarColours();
   const key: ColourKey | null = colour ?? (tone === 'leave' ? 'annual_leave' : tone === 'empty' ? null : tone);
-  const stripe = key ? cellStyle(key, picks).border : TONE_STYLE[tone].border;
+  const stripe = key ? cellStyle(key, picks, key === 'busy' ? tag : null).border : TONE_STYLE[tone].border;
   return (
     <View style={styles.row}>
       <View style={[styles.stripe, { backgroundColor: stripe }]} />

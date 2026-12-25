@@ -2,7 +2,7 @@
 // phone only (like the together calendar's colours): nothing about it is sent anywhere, and
 // nobody else sees it. A kind of day with no pick keeps the standard look.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { ColourKey } from '@crewjio/shared';
+import { TAG_KEY_PREFIX, tagKey, type ColourKey } from '@crewjio/shared';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 import { colors } from '@/theme';
@@ -49,12 +49,22 @@ export const COLOUR_LABELS: Record<ColourKey, string> = {
   off: 'Days off',
 };
 
-export type ColourPicks = Partial<Record<ColourKey, string>>;
+/** A pick is for a kind of day (ColourKey) or for one work or busy tag ("tag:gym"). */
+export type ColourPicks = Partial<Record<string, string>>;
 
-/** The look of a cell for a kind of day: the person's pick if they made one, else the standard look. */
-export function cellStyle(key: ColourKey, picks: ColourPicks): CellStyle {
-  const hex = picks[key];
-  if (!hex || !CALENDAR_PALETTE.some((c) => c.hex === hex)) return DEFAULT_CELL[key];
+const MAX_TAG_PICKS = 30;
+const MAX_PICK_KEY = TAG_KEY_PREFIX.length + 30;
+
+const validHex = (hex: unknown): hex is string => typeof hex === 'string' && CALENDAR_PALETTE.some((c) => c.hex === hex);
+
+/**
+ * The look of a cell for a kind of day: the person's pick if they made one, else the standard look.
+ * A work or busy day can also have its own pick for its tag (Working, Gym...), which wins over the
+ * colour for all busy days.
+ */
+export function cellStyle(key: ColourKey, picks: ColourPicks, tag?: string | null): CellStyle {
+  const hex = (key === 'busy' && tag ? picks[tagKey(tag)] : undefined) ?? picks[key];
+  if (!validHex(hex)) return DEFAULT_CELL[key];
   return { bg: hex, fg: colors.onAmber, border: hex };
 }
 
@@ -62,9 +72,14 @@ export function cellStyle(key: ColourKey, picks: ColourPicks): CellStyle {
 export function readPicks(raw: unknown): ColourPicks {
   const out: ColourPicks = {};
   if (!raw || typeof raw !== 'object') return out;
-  for (const key of Object.keys(DEFAULT_CELL) as ColourKey[]) {
-    const hex = (raw as Record<string, unknown>)[key];
-    if (typeof hex === 'string' && CALENDAR_PALETTE.some((c) => c.hex === hex)) out[key] = hex;
+  let tags = 0;
+  for (const [key, hex] of Object.entries(raw as Record<string, unknown>)) {
+    if (!validHex(hex)) continue;
+    if (key in DEFAULT_CELL) out[key] = hex;
+    else if (key.startsWith(TAG_KEY_PREFIX) && key.length > TAG_KEY_PREFIX.length && key.length <= MAX_PICK_KEY && tags < MAX_TAG_PICKS) {
+      out[key] = hex;
+      tags++;
+    }
   }
   return out;
 }
@@ -104,7 +119,7 @@ export function useCalendarColours() {
     () => picks,
     () => picks,
   );
-  const pick = useCallback((key: ColourKey, hex: string | null) => {
+  const pick = useCallback((key: string, hex: string | null) => {
     const next = { ...picks };
     if (hex) next[key] = hex;
     else delete next[key];
