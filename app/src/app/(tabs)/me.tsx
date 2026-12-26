@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CaretRightIcon, PencilSimpleIcon, SignOutIcon, TrashIcon } from '@/components/icons';
 import { Button } from '@/components/ui';
 import { allowPreview } from '@/lib/config';
-import { notificationState, notificationsSupported, turnOffNotifications, turnOnNotifications, type NotificationState } from '@/lib/notifications';
+import { newsState, notificationState, notificationsSupported, setNotificationChoice, type NotificationState } from '@/lib/notifications';
 import { PRIVACY_URL, SUPPORT_EMAIL, SUPPORT_URL, TERMS_URL } from '@/lib/links';
 import { useAuth } from '@/state/auth';
 import { useOnboarding } from '@/state/onboarding';
@@ -25,28 +25,34 @@ export default function MeTab() {
   const { edit, start } = useOnboarding();
   const [busy, setBusy] = useState(false);
   const [alerts, setAlerts] = useState<NotificationState>('off');
+  const [news, setNews] = useState<NotificationState>('off');
   useEffect(() => {
-    if (notificationsSupported) void notificationState().then(setAlerts, () => undefined);
+    if (!notificationsSupported) return;
+    void notificationState().then(setAlerts, () => undefined);
+    void newsState().then(setNews, () => undefined);
   }, []);
   if (!profile) return null;
 
-  const toggleAlerts = async (on: boolean) => {
+  const toggleChoice = async (kind: 'partner' | 'news', on: boolean) => {
+    const current = kind === 'partner' ? alerts : news;
+    const set = kind === 'partner' ? setAlerts : setNews;
+    const what = kind === 'partner' ? 'alerts' : 'news';
     if (!on) {
-      setAlerts('off');
-      await turnOffNotifications();
+      set('off');
+      await setNotificationChoice(kind, false);
       return;
     }
-    if (alerts === 'blocked') {
-      Alert.alert('Alerts are off in Settings', 'To get alerts, turn on notifications for CrewJio in your phone\'s Settings.', [
+    if (current === 'blocked') {
+      Alert.alert(`Notifications are off in Settings`, `To get ${what}, turn on notifications for CrewJio in your phone's Settings.`, [
         { text: 'Not now', style: 'cancel' },
         { text: 'Open Settings', onPress: () => void Linking.openSettings() },
       ]);
       return;
     }
-    const result = await turnOnNotifications();
-    setAlerts(result === 'on' ? 'on' : result === 'blocked' ? 'blocked' : 'off');
-    if (result === 'blocked') Alert.alert('Alerts are off in Settings', 'To get alerts, turn on notifications for CrewJio in your phone\'s Settings.');
-    if (result === 'error') Alert.alert('Could not turn on alerts', 'Please try again in a moment.');
+    const result = await setNotificationChoice(kind, true);
+    set(result === 'on' ? 'on' : result === 'blocked' ? 'blocked' : 'off');
+    if (result === 'blocked') Alert.alert('Notifications are off in Settings', `To get ${what}, turn on notifications for CrewJio in your phone's Settings.`);
+    if (result === 'error') Alert.alert(`Could not turn on ${what}`, 'Please try again in a moment.');
   };
 
   const rank = ranksForRole(profile.role).find((r) => r.id === profile.rank);
@@ -149,7 +155,7 @@ export default function MeTab() {
 
         {notificationsSupported ? (
           <>
-            <Text style={type.overline}>ALERTS</Text>
+            <Text style={type.overline}>NOTIFICATIONS</Text>
             <View style={styles.card}>
               <View style={styles.alertRow}>
                 <View style={styles.flex}>
@@ -158,7 +164,7 @@ export default function MeTab() {
                 </View>
                 <Switch
                   value={alerts === 'on'}
-                  onValueChange={(v) => void toggleAlerts(v)}
+                  onValueChange={(v) => void toggleChoice('partner', v)}
                   trackColor={{ false: colors.border, true: colors.amber }}
                   thumbColor={colors.cloud}
                   ios_backgroundColor={colors.border}
@@ -166,6 +172,21 @@ export default function MeTab() {
                 />
               </View>
               {alerts === 'blocked' ? <Text style={type.small}>Turned off in your phone’s Settings.</Text> : null}
+              <View style={styles.alertRow}>
+                <View style={styles.flex}>
+                  <Text style={type.bodyStrong}>News from CrewJio</Text>
+                  <Text style={type.small}>Now and then, a short note when there is something new. Never about your roster.</Text>
+                </View>
+                <Switch
+                  value={news === 'on'}
+                  onValueChange={(v) => void toggleChoice('news', v)}
+                  trackColor={{ false: colors.border, true: colors.amber }}
+                  thumbColor={colors.cloud}
+                  ios_backgroundColor={colors.border}
+                  accessibilityLabel="News from CrewJio"
+                />
+              </View>
+              {news === 'blocked' ? <Text style={type.small}>Turned off in your phone’s Settings.</Text> : null}
             </View>
           </>
         ) : null}

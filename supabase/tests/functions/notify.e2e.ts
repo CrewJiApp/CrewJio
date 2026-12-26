@@ -11,6 +11,9 @@ let allowed = true;
 let displayName: string | null = 'Aisha Rahman';
 let expoTickets: unknown = null;
 let expoStatus = 200;
+let due: unknown[] = [];
+let testTokens: { token: string }[] = [];
+let cancelRows: unknown[] = [{ id: '44444444-4444-4444-4444-444444444444' }];
 
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input: Request | URL | string, init?: RequestInit) => {
@@ -22,6 +25,13 @@ globalThis.fetch = async (input: Request | URL | string, init?: RequestInit) => 
   if (url.includes('/rest/v1/partners')) return Response.json(links);
   if (url.includes('/rest/v1/push_tokens') && req.method === 'GET') return Response.json(tokens);
   if (url.includes('/rest/v1/push_tokens') && req.method === 'DELETE') return new Response(null, { status: 204 });
+  if (url.includes('/rest/v1/rpc/claim_due_notification')) return Response.json(due.length ? [due.shift()] : []);
+  if (url.includes('/rest/v1/rpc/push_tokens_for_email')) return Response.json(testTokens);
+  if (url.includes('/rest/v1/scheduled_notifications')) {
+    if (req.method === 'POST') return Response.json({ id: '44444444-4444-4444-4444-444444444444', send_at: JSON.parse(body!).send_at });
+    if (req.method === 'PATCH') return Response.json(cancelRows);
+    return Response.json([{ id: 'x', title: 't', status: 'scheduled' }]);
+  }
   if (url.includes('/rest/v1/rpc/claim_push_send')) return Response.json(allowed);
   if (url.includes('/rest/v1/profiles')) return displayName === null ? new Response(null, { status: 406 }) : Response.json({ display_name: displayName });
   if (url === 'https://exp.host/--/api/v2/push/send') {
@@ -144,6 +154,63 @@ r = await announce({ title: 'x'.repeat(61), body: 'y' });
 check('400 with a long title', r.status === 400);
 r = await announce({ title: 'x', body: 'y'.repeat(179) });
 check('400 with a long body', r.status === 400);
+
+// 10. news only: announcements go to phones with news on, partner alerts only to phones with partner alerts on
+calls.length = 0;
+await announce({ title: 'x', body: 'y' });
+check('announce reads only phones with news on', calls.some((c) => c.url.includes('/rest/v1/push_tokens') && c.url.includes('news=eq.true')));
+calls.length = 0;
+await notify({ event: 'partner_connected' });
+check('partner alerts read only phones with partner alerts on', calls.some((c) => c.url.includes('/rest/v1/push_tokens') && c.url.includes('partner_alerts=eq.true')));
+
+// 11. scheduling
+const inAnHour = new Date(Date.now() + 3600_000).toISOString();
+calls.length = 0;
+r = await announce({ title: 'Later', body: 'Soon', sendAt: inAnHour });
+j = await r.json();
+const ins = calls.find((c) => c.method === 'POST' && c.url.includes('scheduled_notifications'));
+check('a future time is queued, not sent', r.status === 200 && j.scheduled === true && !!ins && JSON.parse(ins.body!).title === 'Later' && expoCalls().length === 0, [r.status, j]);
+r = await announce({ title: 'Later', body: 'Soon', sendAt: inAnHour, dryRun: true });
+check('dryRun with a time queues nothing', (await r.json()).wouldSchedule === inAnHour);
+for (const bad of ['yesterday', new Date(Date.now() - 3600_000).toISOString(), new Date(Date.now() + 30_000).toISOString(), new Date(Date.now() + 200 * 86400_000).toISOString(), 12345]) {
+  r = await announce({ title: 'x', body: 'y', sendAt: bad });
+  check(`400 for the time ${JSON.stringify(bad)}`, r.status === 400, r.status);
+}
+calls.length = 0; due = [{ id: 'a1', title: 'Due now', body: 'Hello' }, { id: 'a2', title: 'Due too', body: 'Hello' }];
+tokens = [{ token: 'ExponentPushToken[everyone0xxxx]' }, { token: 'ExponentPushToken[everyone1xxxx]' }];
+r = await announce({ action: 'run_due' });
+j = await r.json();
+const due1 = expoCalls().map((c) => JSON.parse(c.body!));
+check('run_due sends every due message once and records it', r.status === 200 && j.ran === 2 && due1.length === 2 && due1[0][0].title === 'Due now' && due1[1][0].title === 'Due too' && calls.filter((c) => c.method === 'PATCH').length === 2, [r.status, j]);
+calls.length = 0;
+r = await announce({ action: 'run_due' });
+check('run_due with nothing due sends nothing', (await r.json()).ran === 0 && expoCalls().length === 0);
+r = await announce({ action: 'run_due' }, 'wrong');
+check('run_due needs the secret', r.status === 401);
+r = await announce({ action: 'cancel', id: '44444444-4444-4444-4444-444444444444' });
+check('cancel works on a queued message', r.status === 200);
+cancelRows = [];
+r = await announce({ action: 'cancel', id: '44444444-4444-4444-4444-444444444444' });
+check('cancel of one already sending gives 409', r.status === 409);
+r = await announce({ action: 'cancel', id: 'nope' });
+check('cancel with a bad id gives 400', r.status === 400);
+r = await announce({ action: 'list' });
+check('list works', r.status === 200 && Array.isArray((await r.json()).items));
+r = await announce({ action: 'delete everything' });
+check('an unknown action is 400', r.status === 400);
+
+// 12. test to one person
+calls.length = 0; testTokens = [{ token: 'ExponentPushToken[mytestphonexx]' }];
+r = await announce({ action: 'test', title: 'Test', body: 'Only me', email: 'nick@example.com' });
+j = await r.json();
+const t = JSON.parse(expoCalls().at(-1)!.body!);
+check('test goes only to that person\'s phones', r.status === 200 && j.sent === 1 && t.length === 1 && t[0].to === 'ExponentPushToken[mytestphonexx]', [r.status, j]);
+testTokens = []; calls.length = 0;
+r = await announce({ action: 'test', title: 'Test', body: 'Only me', email: 'nobody@example.com' });
+check('test with no phone sends nothing and says why', (await r.json()).sent === 0 && expoCalls().length === 0);
+r = await announce({ action: 'test', title: 'Test', body: 'x', email: 'not an email' });
+check('test with a bad email is 400', r.status === 400);
+
 Deno.env.set('ANNOUNCE_SECRET', 'short');
 r = await announce({ title: 'x', body: 'y' }, 'short');
 check('500 when the secret is too short to trust', r.status === 500);

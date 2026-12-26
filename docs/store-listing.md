@@ -87,7 +87,7 @@ Data collected, all **linked to the user**, **not used for tracking**, purpose *
 - Contact Info: **Name** (the display name they choose)
 - Identifiers: **User ID**
 - User Content: **Other User Content** (roster, leave and busy times)
-- Identifiers: **Device ID** (the push notification token, added in 1.0.2; only for people who switch on Alerts from your partner)
+- Identifiers: **Device ID** (the push notification token, added in 1.0.2; only for people who switch on Alerts from your partner or News from CrewJio)
 
 Not collected: location, health and fitness, financial info, contacts, browsing history, search history,
 purchases, sensitive info, diagnostics, advertising data. "Do you or your partners use data for tracking?" **No.**
@@ -124,7 +124,7 @@ WHAT TO TRY
 • Roster tab: tap + then "Code", type STBY, and pick it. Or use Flight, Training, Standby and Off / Leave.
 • Crew tab: New group creates a private group with an invite code. Groups only show members' rosters at the level each member chooses.
 • Partner tab: connects two people with a one-time code.
-• Me tab: Alerts from your partner (optional; it sends a short alert to the person's own partner, with no flight details; it needs two connected accounts to see), World clock and Rest timer (a calculator that shows when a rest period ends in two time zones; it does not set alarms), Privacy policy, Terms, Help, Sign out and Delete my account (this permanently deletes the account and its data).
+• Me tab: News from CrewJio (optional, off until switched on; a short note from us when there is something new) and Alerts from your partner (optional; it sends a short alert to the person's own partner, with no flight details; it needs two connected accounts to see), World clock and Rest timer (a calculator that shows when a rest period ends in two time zones; it does not set alarms), Privacy policy, Terms, Help, Sign out and Delete my account (this permanently deletes the account and its data).
 
 NOTES
 • "Import whole month" reads screenshots of an airline's crew roster app, which reviewers will not have. Everything else works without it, and manual entry is on the + button. Screenshots are processed by an AI service to read the rows and are not stored.

@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
   if (!link) return reply(200, { ok: true, sent: 0 });
   const partnerId = link.requester_id === me ? link.addressee_id : link.requester_id;
 
-  const { data: tokens, error: tokenError } = await admin.from('push_tokens').select('token').eq('user_id', partnerId);
+  const { data: tokens, error: tokenError } = await admin.from('push_tokens').select('token').eq('user_id', partnerId).eq('partner_alerts', true);
   if (tokenError) return reply(500, { error: 'send_failed' });
   if (!tokens || tokens.length === 0) return reply(200, { ok: true, sent: 0 });
 

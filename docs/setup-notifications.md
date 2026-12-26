@@ -42,14 +42,34 @@ Tell me if step 3 does not work and I will look at the function logs with you (S
 - When you submit 1.0.2, say in the review notes: "Me → Alerts from your partner is optional. It sends a short alert to the person's own partner, with no flight details." (The text is already in `docs/store-listing.md`.)
 - The website privacy policy needs one line about alerts. It is in a pull request for you to approve (see the chat).
 
-## Sending an announcement to everyone with alerts on
-First do a dry run, which only counts who would get it:
+## Sending news to everyone (now or scheduled), from the website
+Needs migration `20261019000000_news_and_scheduled_notifications.sql` (`npx supabase db push`) and the redeployed function (`npx supabase functions deploy announce`). The website page is `https://crewjio.com/admin/notify` (it is not linked anywhere and search engines are told to skip it).
+
+1. Open the page, paste your `ANNOUNCE_SECRET` (it is not saved; you type it each time).
+2. Write the title (up to 60 characters) and message (up to 178). The preview shows how it reads.
+3. **Send a test to me only** first, using the email you sign in to CrewJio with. It goes only to your own phone.
+4. **Count who gets it** shows how many phones would get it. Nothing is sent.
+5. **Send now**, or pick a date and time and press **Schedule it**. The list at the bottom shows scheduled and sent messages, and lets you cancel one that has not gone yet.
+
+**Who gets it:** only people who switched on **Me → Notifications → News from CrewJio**. It is off until they switch it on (Apple only allows promotional notifications to people who agreed). People who already had partner alerts on in 1.0.2 do not get news until they switch that second option on in 1.0.3.
+
+**Scheduled messages need a one-time schedule** that wakes the function every minute (Supabase pg_cron). In the Supabase dashboard, SQL editor, once:
 ```
-curl -s -X POST "https://hbkgdboajxosbzvsorfr.supabase.co/functions/v1/announce" \
-  -H "Authorization: Bearer YOUR_ANNOUNCE_SECRET" -H "Content-Type: application/json" \
-  -d '{"title":"CrewJio 1.0.2 is out","body":"Flight changes, place names and partner alerts. Update in the App Store.","dryRun":true}'
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+select vault.create_secret('PASTE_YOUR_ANNOUNCE_SECRET_HERE', 'announce_secret');
+select cron.schedule('send-scheduled-news', '* * * * *', $$
+  select net.http_post(
+    url := 'https://hbkgdboajxosbzvsorfr.supabase.co/functions/v1/announce',
+    headers := jsonb_build_object('Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'announce_secret')),
+    body := '{"action":"run_due"}'::jsonb
+  );
+$$);
 ```
-It answers `{"ok":true,"dryRun":true,"wouldSendTo":12}`. Run it again with `"dryRun":true` removed to send for real. The title can be up to 60 characters and the text up to 178. Only send things people would want: it goes to everyone with alerts on, and they can switch it off.
+(Replace the placeholder with the secret in the SQL editor only, never in chat.) To switch it off later: `select cron.unschedule('send-scheduled-news');`. A message goes out within about a minute of its time.
+
+You can also call the function directly, for example the dry run: `curl -s -X POST "https://hbkgdboajxosbzvsorfr.supabase.co/functions/v1/announce" -H "Authorization: Bearer YOUR_ANNOUNCE_SECRET" -H "Content-Type: application/json" -d '{"title":"Hello","body":"Test","dryRun":true}'`. Other actions: `test` (with `email`), `list`, `cancel` (with `id`), `run_due`.
 
 ## What is stored
-`push_tokens`: one random address per phone that switched alerts on (no name or number), removed when the person switches alerts off, signs out or deletes the account. `push_sends`: who set off an alert and when, with no text, only to apply the daily limit; cleared after a week.
+`push_tokens`: one random address per phone that switched alerts or news on (no name or number), with two yes/no choices (partner alerts, news), removed when the person switches both off, signs out or deletes the account. `scheduled_notifications`: the owner's queued messages (title, text, time, result), closed to the app. `push_sends`: who set off an alert and when, with no text, only to apply the daily limit; cleared after a week.
