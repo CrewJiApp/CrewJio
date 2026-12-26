@@ -10,7 +10,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { allowPreview, NOT_SET_UP_MESSAGE } from '@/lib/config';
-import { backend, clearDemoData } from '@/lib/backend';
+import { backend, clearDemoData, clearRosterCache } from '@/lib/backend';
 import { turnOffNotifications } from '@/lib/notifications';
 import { clearDemoSocial } from '@/lib/social';
 import { supabase } from '@/lib/supabase';
@@ -85,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const enter = useCallback(async (next: AuthUser | null, remembered?: Profile | null) => {
     if (!next) {
       AsyncStorage.removeItem(OFFLINE_KEY).catch(() => {});
+      void clearRosterCache();
       setUser(null);
       setProfile(null);
       setStatus('signed_out');

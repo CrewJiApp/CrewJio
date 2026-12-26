@@ -18,11 +18,14 @@ export function useRoster(from: IsoDate, to: IsoDate) {
   const [roster, setRoster] = useState<Roster>({ duties: [], holidays: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) return;
     try {
-      setRoster(await backend.loadRoster(user.id, from, to));
+      const loaded = await backend.loadRoster(user.id, from, to);
+      setRoster({ duties: loaded.duties, holidays: loaded.holidays });
+      setOffline(loaded.offline === true);
       setError(null);
     } catch (e) {
       const message = e instanceof Error ? e.message : '';
@@ -39,7 +42,7 @@ export function useRoster(from: IsoDate, to: IsoDate) {
     }, [load]),
   );
 
-  return { ...roster, loading, error, reload: load };
+  return { ...roster, loading, error, offline, reload: load };
 }
 
 /**

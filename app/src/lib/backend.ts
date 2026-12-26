@@ -3,6 +3,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   dutyToRow,
+  isOfflineError,
+  mergeRoster,
+  parseRosterCache,
+  readRoster,
+  type RosterCache,
   holidayToRow,
   profileToRow,
   rowToDuty,
@@ -24,6 +29,37 @@ import { supabase } from '@/lib/supabase';
 export interface Roster {
   duties: Duty[];
   holidays: Holiday[];
+  /** True when there was no connection and this is the roster saved on the phone from the last time online. */
+  offline?: boolean;
+}
+
+// The person's own roster, kept on this phone for flights with no Wi-Fi. Replaced by fresh data whenever
+// the app is online, and removed when they sign out (see clearRosterCache).
+const ROSTER_CACHE_KEY = 'crewjio.roster.cache.v1';
+let cacheWrites: Promise<void> = Promise.resolve();
+
+async function readRosterCache(): Promise<RosterCache | null> {
+  try {
+    const raw = await AsyncStorage.getItem(ROSTER_CACHE_KEY);
+    return raw ? parseRosterCache(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** One write at a time, so two screens loading together cannot overwrite each other. */
+function saveToRosterCache(userId: string, from: IsoDate, to: IsoDate, fresh: Roster): void {
+  cacheWrites = cacheWrites
+    .then(async () => {
+      const merged = mergeRoster(await readRosterCache(), userId, from, to, fresh, new Date());
+      await AsyncStorage.setItem(ROSTER_CACHE_KEY, JSON.stringify(merged));
+    })
+    .catch(() => {});
+}
+
+export async function clearRosterCache(): Promise<void> {
+  await cacheWrites.catch(() => {});
+  await AsyncStorage.removeItem(ROSTER_CACHE_KEY).catch(() => {});
 }
 
 export interface Backend {
@@ -53,6 +89,18 @@ function fail(error: { message: string } | null): void {
 
 function supabaseBackend(): Backend {
   const db = supabase!;
+  const loadOnline = async (userId: string, from: IsoDate, to: IsoDate): Promise<Roster> => {
+    const [duties, holidays] = await Promise.all([
+        db.from('duties').select(DUTY_COLUMNS).eq('user_id', userId).gte('duty_date', from).lte('duty_date', to).order('duty_date').order('created_at'),
+        db.from('holidays').select('id, user_id, start_date, end_date, kind, note').eq('user_id', userId).lte('start_date', to).gte('end_date', from).order('start_date'),
+      ]);
+      fail(duties.error);
+      fail(holidays.error);
+      return {
+        duties: (duties.data as (DutyRow & { id: string; user_id: string })[]).map(rowToDuty),
+        holidays: (holidays.data as (HolidayRow & { id: string; user_id: string })[]).map(rowToHoliday),
+      };
+  };
   return {
     mode: 'supabase',
     async loadProfile(userId) {
@@ -70,16 +118,17 @@ function supabaseBackend(): Backend {
       fail(insertError);
     },
     async loadRoster(userId, from, to) {
-      const [duties, holidays] = await Promise.all([
-        db.from('duties').select(DUTY_COLUMNS).eq('user_id', userId).gte('duty_date', from).lte('duty_date', to).order('duty_date').order('created_at'),
-        db.from('holidays').select('id, user_id, start_date, end_date, kind, note').eq('user_id', userId).lte('start_date', to).gte('end_date', from).order('start_date'),
-      ]);
-      fail(duties.error);
-      fail(holidays.error);
-      return {
-        duties: (duties.data as (DutyRow & { id: string; user_id: string })[]).map(rowToDuty),
-        holidays: (holidays.data as (HolidayRow & { id: string; user_id: string })[]).map(rowToHoliday),
-      };
+      try {
+        // A phone with Wi-Fi bars but no internet (on board) would wait a minute: give up after 10 seconds.
+        const fresh = await Promise.race([loadOnline(userId, from, to), new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Network request timed out')), 10_000))]);
+        saveToRosterCache(userId, from, to, fresh);
+        return fresh;
+      } catch (e) {
+        // No connection: show what this phone saved last time it was online. A refusal from the server still fails.
+        const saved = isOfflineError(e) ? readRoster(await readRosterCache(), userId, from, to) : null;
+        if (saved) return { ...saved, offline: true };
+        throw e;
+      }
     },
     async addDuties(_userId, duties) {
       const { error } = await db.from('duties').insert(duties.map(dutyToRow));

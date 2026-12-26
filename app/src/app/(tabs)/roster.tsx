@@ -30,7 +30,7 @@ export default function RosterScreen() {
   const [picking, setPicking] = useState(false);
   const [ym, setYm] = useState(() => ({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) }));
   const range = useMemo(() => rosterRange(ym.year, ym.month, today), [ym, today]);
-  const { duties, holidays, loading, error, reload } = useRoster(range.from, range.to);
+  const { duties, holidays, loading, error, offline, reload } = useRoster(range.from, range.to);
 
   const role = profile?.role ?? 'cabin_crew';
   const pilot = role === 'pilot';
@@ -101,6 +101,7 @@ export default function RosterScreen() {
           </View>
         ) : null}
 
+        {offline ? <Text style={[type.small, styles.offlineNote]}>No internet. Showing your roster as saved on this phone. Months you have not opened lately may look empty. You can change things once you are back online.</Text> : null}
         <RosterCalendar year={ym.year} month={ym.month} today={today} duties={duties} holidays={holidays} onPressDay={openDay} />
         <Legend role={role} tags={busyTags} />
         <Pressable
@@ -157,6 +158,7 @@ function IconButton({ label, onPress, children }: { label: string; onPress: () =
 }
 
 const styles = StyleSheet.create({
+  offlineNote: { color: colors.amber },
   coloursBtn: { minHeight: touch, justifyContent: 'center', alignSelf: 'flex-start' },
   screen: { flex: 1, backgroundColor: colors.night },
   body: { paddingHorizontal: 20, paddingTop: space.xl, paddingBottom: space.xxl, gap: space.lg },
