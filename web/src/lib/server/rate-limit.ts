@@ -8,7 +8,7 @@ const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 10;
 const hits = new Map<string, { count: number; resetAt: number }>();
 
-export function isRateLimited(key: string, now = Date.now()): boolean {
+export function isRateLimited(key: string, now = Date.now(), max = MAX_PER_WINDOW): boolean {
   if (hits.size > 5000) {
     for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
   }
@@ -18,7 +18,7 @@ export function isRateLimited(key: string, now = Date.now()): boolean {
     return false;
   }
   entry.count += 1;
-  return entry.count > MAX_PER_WINDOW;
+  return entry.count > max;
 }
 
 export function clientIp(request: Request): string {
