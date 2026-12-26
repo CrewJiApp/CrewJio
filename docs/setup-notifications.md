@@ -45,11 +45,12 @@ Tell me if step 3 does not work and I will look at the function logs with you (S
 ## Sending news to everyone (now or scheduled), from the website
 Needs migration `20261019000000_news_and_scheduled_notifications.sql` (`npx supabase db push`) and the redeployed function (`npx supabase functions deploy announce`). The website page is `https://crewjio.com/admin/notify` (it is not linked anywhere and search engines are told to skip it).
 
-1. Open the page, paste your `ANNOUNCE_SECRET` (it is not saved; you type it each time).
-2. Write the title (up to 60 characters) and message (up to 178). The preview shows how it reads.
-3. **Send a test to me only** first, using the email you sign in to CrewJio with. It goes only to your own phone.
-4. **Count who gets it** shows how many phones would get it. Nothing is sent.
-5. **Send now**, or pick a date and time and press **Schedule it**. The list at the bottom shows scheduled and sent messages, and lets you cancel one that has not gone yet.
+0. **One time, in Vercel** (Project → Settings → Environment Variables, then Redeploy): add `ADMIN_PASSWORD` (a password you choose, at least 12 characters) and `ANNOUNCE_SECRET` (the same value as the Supabase secret). Both stay on the server.
+1. Open the page and sign in with your password. The sign-in lasts 8 hours.
+2. Write the title (up to 60 characters) and message (up to 178). The preview shows how it looks on a locked phone.
+3. Under **Check before sending**, use **Send a test to me only** first, using the email you sign in to CrewJio with. It goes only to your own phone.
+4. **See who would get it** shows how many phones would get it. Nothing is sent.
+5. Choose **Send now** or **Schedule** (times are Singapore time), then press the button. The right side lists what is coming up and what was already sent, with how many phones got it, and lets you cancel one that has not gone yet.
 
 **Who gets it:** only people who switched on **Me → Notifications → News from CrewJio**. It is off until they switch it on (Apple only allows promotional notifications to people who agreed). People who already had partner alerts on in 1.0.2 do not get news until they switch that second option on in 1.0.3.
 
