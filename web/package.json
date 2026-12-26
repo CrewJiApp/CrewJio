@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "import:tally": "tsx scripts/import-tally.ts",
+    "send:launch": "tsx scripts/send-launch-email.ts",
     "email:dev": "email dev --dir emails --port 3001",
     "typecheck": "tsc --noEmit"
   },
