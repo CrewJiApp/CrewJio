@@ -57,3 +57,22 @@ describe('work and busy tags', () => {
     expect(list).toEqual(['Working', 'Busy', 'Gym', 'Dinner']);
   });
 });
+
+describe('two work or busy things on one day', () => {
+  const at = (label: string, reportTime: string | null, over: Partial<NewDuty> = {}) =>
+    duty({ kind: 'other', category: 'busy', code: null, friendsLabel: label, sector: null, reportTime, ...over });
+
+  it('shows both codes, earliest first', () => {
+    expect(dayBadge('2027-01-10', [at('Dinner', '1900'), at('Gym', '0700')], [])).toEqual({ tone: 'busy', code: 'GYM DINN' });
+    expect(dayBadge('2027-01-10', [at('Working', '0900'), at('Busy', '1800')], [])).toEqual({ tone: 'busy', code: 'WORK BUSY' });
+  });
+
+  it('shows one code when both are the same, and at most two', () => {
+    expect(dayBadge('2027-01-10', [at('Working', '0900'), at('Working', '1400')], []).code).toBe('WORK');
+    expect(dayBadge('2027-01-10', [at('Gym', '0700'), at('Study', '1000'), at('Dinner', '1900')], []).code).toBe('GYM STUD');
+  });
+
+  it('a day with one thing is unchanged', () => {
+    expect(dayBadge('2027-01-10', [at('Gym', null)], []).code).toBe('GYM');
+  });
+});

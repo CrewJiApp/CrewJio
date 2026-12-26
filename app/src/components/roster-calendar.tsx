@@ -70,7 +70,16 @@ export function RosterCalendar({
                 ]}>
                 <Text style={[styles.num, { color: tone.fg }]}>{Number(date.slice(8))}</Text>
                 {toConfirm ? <View style={styles.confirmDot} /> : null}
-                {badge.code ? <Text style={[styles.code, badge.code.length > 4 && styles.codeTwo, { color: tone.fg }]}>{badge.code}</Text> : null}
+                {badge.code && badge.tone === 'busy' && badge.code.includes(' ') ? (
+                  // Two things on one day: the earlier on top, the later below.
+                  badge.code.split(' ').map((c) => (
+                    <Text key={c} style={[styles.code, styles.codeStacked, { color: tone.fg }]}>
+                      {c}
+                    </Text>
+                  ))
+                ) : badge.code ? (
+                  <Text style={[styles.code, badge.code.length > 4 && styles.codeTwo, { color: tone.fg }]}>{badge.code}</Text>
+                ) : null}
               </Pressable>
             );
           })}
@@ -139,6 +148,8 @@ const styles = StyleSheet.create({
   num: { fontFamily: fonts.medium, fontSize: 17 },
   code: { fontFamily: fonts.monoBold, fontSize: 10.5, marginTop: 1, letterSpacing: 0.3 },
   // Two airports, like "JNB CPT", in the same width.
+  // Two stacked codes (a busy day with two things on it) are a little smaller so both fit.
+  codeStacked: { fontSize: 9, marginTop: 0, lineHeight: 11 },
   codeTwo: { fontSize: 8.5, letterSpacing: 0 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 6 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },

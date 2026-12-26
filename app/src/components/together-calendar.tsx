@@ -109,9 +109,18 @@ function Half({
       ]}
     >
       {!free && code ? (
-        <Text style={styles.code} numberOfLines={1}>
-          {code}
-        </Text>
+        tone === "busy" && code.includes(" ") ? (
+          // Two things on one day: the earlier on top, the later below.
+          code.split(" ").map((c) => (
+            <Text key={c} style={[styles.code, styles.codeStacked]} numberOfLines={1}>
+              {c}
+            </Text>
+          ))
+        ) : (
+          <Text style={styles.code} numberOfLines={1}>
+            {code}
+          </Text>
+        )
       ) : null}
     </View>
   );
@@ -376,6 +385,7 @@ const styles = StyleSheet.create({
     minHeight: 16,
   },
   code: { fontFamily: fonts.monoBold, fontSize: 9, color: colors.onAmber },
+  codeStacked: { fontSize: 7.5, lineHeight: 8.5 },
   change: {
     minHeight: touch,
     minWidth: touch,

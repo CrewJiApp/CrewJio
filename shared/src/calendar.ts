@@ -80,8 +80,13 @@ export function dayBadge(date: IsoDate, duties: DutyLike[], holidays: HolidayLik
   if (standby) return { tone: 'standby', code: standby.kind === 'reserve' ? 'RSV' : 'SBY' };
   if (today.some((d) => d.kind === 'holiday' || d.kind === 'annual_leave' || d.kind === 'busy_personal')) return { tone: 'leave', code: 'AL' };
   // Work, busy time, private codes and unknown codes. The owner sees their own code.
-  const busy = today.find((d) => d.kind === 'other');
-  if (busy) return { tone: 'busy', code: busy.code ? busy.code.slice(0, 4) : busyCode(busy.friendsLabel) };
+  // Two things on one day (BFT in the morning, SG7S at night): both codes, earliest first, separated by a
+  // space. Screens show them on two lines.
+  const busies = today.filter((d) => d.kind === 'other').sort((a, b) => (a.reportTime ?? '').localeCompare(b.reportTime ?? ''));
+  if (busies.length > 0) {
+    const codes = [...new Set(busies.map((b) => (b.code ? b.code.slice(0, 4) : busyCode(b.friendsLabel))))].slice(0, 2);
+    return { tone: 'busy', code: codes.join(' ') };
+  }
   if (today.some((d) => d.kind === 'off')) return { tone: 'off', code: null };
   return { tone: 'empty', code: null };
 }
@@ -186,7 +191,8 @@ export function busyTagOn(date: IsoDate, duties: TagDutyLike[], holidays: Holida
   const badge = dayBadge(date, duties as DutyLike[], holidays);
   if (colourKey(badge) !== 'busy') return null;
   if (badge.tone === 'leave') return 'Busy';
-  const busy = duties.find((d) => d.date === date && d.kind === 'other');
+  // With two on one day the earliest decides the colour.
+  const busy = duties.filter((d) => d.date === date && d.kind === 'other').sort((a, b) => ((a as { reportTime?: string | null }).reportTime ?? '').localeCompare((b as { reportTime?: string | null }).reportTime ?? ''))[0];
   if (!busy || busy.code || busy.category === 'private') return null;
   return busy.friendsLabel?.trim() || 'Busy';
 }
