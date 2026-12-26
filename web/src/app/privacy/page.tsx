@@ -62,6 +62,11 @@ export default function PrivacyPage() {
             never flights, places or times. Switching alerts off, signing out or deleting your account removes the token.
           </li>
           <li>
+            <strong className="text-cloud">News from CrewJio</strong> (off until you switch it on in the app): the same
+            notification token, so we can send you a short message when there is something new in the app. News is never
+            about your roster. Switching it off, signing out or deleting your account stops it.
+          </li>
+          <li>
             <strong className="text-cloud">Roster screenshots</strong> (only if you use import): see below. We also keep a
             count of how many imports you have used each month, to apply a monthly limit.
           </li>
